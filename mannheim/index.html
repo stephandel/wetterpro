@@ -1451,15 +1451,26 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
 .sk-blatt { margin-top: var(--s3); }
 
 /* ---------- Verlauf (Reiter Wetter, statt der Stundenspalten) ---------- */
-.wx-verlauf { background: var(--bg-2); border-radius: var(--r-kachel); overflow: hidden; padding-top: var(--s3);
+.wx-verlauf { background: var(--bg-2); border-radius: var(--r-kachel); overflow: hidden; padding-top: var(--s1);
   --vl-temp: var(--akzent); --vl-sonne: rgba(240,170,0,.78); --vl-regen: rgba(40,120,230,.72); --vl-schnee: #fff; --vl-schnee-rand: rgba(11,27,51,.45);
   --vl-frost: rgba(60,130,255,.10); --vl-null: rgba(40,100,220,.55); --vl-nacht: rgba(11,35,80,.07); }
 :root[data-theme="dark"] .wx-verlauf { --vl-sonne: rgba(255,205,60,.78); --vl-regen: rgba(90,170,255,.72); --vl-schnee: rgba(255,255,255,.92); --vl-schnee-rand: transparent;
   --vl-frost: rgba(190,215,255,.13); --vl-null: rgba(210,228,255,.6); --vl-nacht: rgba(0,0,0,.22); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .wx-verlauf { --vl-sonne: rgba(255,205,60,.78); --vl-regen: rgba(90,170,255,.72); --vl-schnee: rgba(255,255,255,.92); --vl-schnee-rand: transparent;
   --vl-frost: rgba(190,215,255,.13); --vl-null: rgba(210,228,255,.6); --vl-nacht: rgba(0,0,0,.22); } }
-.vl-kopf { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); padding: 0 var(--s4); }
-.vl-kopf b { font-size: var(--fs-subhead); font-weight: 600; } .vl-kopf span { font-size: var(--fs-caption); color: var(--label-2); white-space: nowrap; }
+.vl-bild { position: relative; }
+.vl-svg { touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: grab; }
+.vl-svg:focus-visible { outline: 2px solid var(--akzent); outline-offset: -2px; border-radius: var(--r-kachel); }
+.vl-jetzt-marke { stroke: var(--label-2); stroke-width: 1; stroke-dasharray: 2 3; }
+/* Lupe: erscheint nach dem Antippen unten rechts über der Zeichenfläche */
+.vl-lupe { position: absolute; right: var(--s3); bottom: 28px; display: flex; align-items: center; gap: 2px; border-radius: 999px; color: var(--label-2);
+  background: var(--glas-bg, rgba(11,30,66,.62)); border: 1px solid var(--glas-rand, rgba(255,255,255,.14)); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.vl-lupe[hidden] { display: none; }
+.vl-lupe > .ic { width: 16px; height: 16px; }
+.vl-lupe button { width: 44px; height: 44px; display: grid; place-items: center; color: var(--label); border-radius: 50%; }
+.vl-lupe button .ic { width: 20px; height: 20px; }
+.vl-lupe button:disabled { color: var(--label-3); }
+.vl-lupe button:active:not(:disabled) { opacity: .6; }
 .wx-verlauf svg { display: block; }
 .vl-nacht { fill: var(--vl-nacht); } .vl-frost { fill: var(--vl-frost); }
 .vl-null { stroke: var(--vl-null); stroke-width: 1.5; } .vl-gitter { stroke: var(--trenner); stroke-width: 1; }
@@ -1468,7 +1479,6 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
 .vl-gef { fill: none; stroke: var(--label-2); stroke-width: 1.5; stroke-linecap: round; }
 .vl-temp { fill: none; stroke: var(--vl-temp); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
 .vl-jetzt-linie { stroke: var(--label); stroke-width: 1.5; }
-.vl-fuehrung { stroke: var(--vl-temp); stroke-width: 1; stroke-dasharray: 3 3; }
 .vl-punkt { fill: var(--vl-temp); stroke: var(--bg-2); stroke-width: 2; }
 .vl-schild { fill: var(--akzent-flaeche, #FFB020); } .vl-wert { font-size: 12px; font-weight: 700; fill: var(--auf-akzent, #1A1200); font-variant-numeric: tabular-nums; }
 .vl-jetzt { font-size: 11px; font-weight: 600; fill: var(--label); }
@@ -1630,6 +1640,7 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
     standort:    ic('<path d="M21 3 10 21l-1-8-8-1z"/>'),
     globus:      ic('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3.2 3 3.2 15 0 18M12 3c-3.2 3-3.2 15 0 18"/>'),
     plus:        ic('<path d="M12 5v14M5 12h14"/>'),
+    minus:       ic('<path d="M5 12h14"/>'),
     kreuz:       ic('<path d="M6 6l12 12M18 6 6 18"/>'),
     haken:       ic('<path d="M5 12l5 5 9-10"/>'),
     stern:       ic('<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1.1 5.9L12 17l-5.3 2.7 1.1-5.9L3.5 9.7l5.9-.8z"/>'),
@@ -1781,7 +1792,7 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
   WP.vorhersageUrl = function (ort, modell) {
     var m = WP.modell(modell).id;
     return 'https://api.open-meteo.com/v1/forecast?latitude=' + ort.lat + '&longitude=' + ort.lon +
-      '&current=' + AKTUELL + '&hourly=' + STUNDEN + '&daily=' + TAGE + '&timezone=auto&forecast_days=8' +
+      '&current=' + AKTUELL + '&hourly=' + STUNDEN + '&daily=' + TAGE + '&timezone=auto&forecast_days=8&past_hours=24&forecast_hours=192' +   // Stunden: 24 zurück (für den Verlauf im Reiter Wetter) und 8 Tage voraus
       (m === 'best_match' ? '' : '&models=' + m);
   };
 
@@ -2682,90 +2693,182 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
   }
 
   // ---------- Verlauf (seit 07.12.2026 statt der Stundenspalten) ----------
-  // Kleines Meteogramm über 24 Stunden: bis zu 9 Stunden zurück (frühestens ab Mitternacht, früher gibt es keine Daten), der Rest voraus.
+  // Kleines Meteogramm: „Jetzt“ steht in der Mitte, links die vergangenen, rechts die kommenden Stunden (Vorgabe 24 Stunden im Bild).
   // Kräftige Linie = Temperatur, dünne Linie = gefühlt, Säulen von unten = Sonne (gelb), Regen (blau), Schnee (weiß),
-  // Nacht dunkler, Bereich unter null Grad heller mit Nullgrad-Linie. Gezeichnet wird in Bildschirm-Pixeln (Schrift bleibt 11 px),
-  // deshalb erst, wenn die Kachel ihre Breite kennt, und neu, wenn sie sich ändert.
-  var VL_STD = 24, VL_ZURUECK = 9, VL_SCHNEE = { 71: 1, 73: 1, 75: 1, 77: 1, 85: 1, 86: 1 };
-  function verlaufSvg(d, B) {
+  // Nacht dunkler, Bereich unter null Grad heller mit Nullgrad-Linie, Gradzahlen links.
+  // Wischen verschiebt die Zeit unter der festen Mittellinie (unten steht dann die Uhrzeit, oben der Wert an dieser Stelle);
+  // 3 Sekunden nach dem Loslassen fährt das Bild zurück auf „Jetzt“. Antippen zeigt unten rechts die Lupe: − mehr, + weniger Stunden.
+  // Gezeichnet wird in Bildschirm-Pixeln (Schrift bleibt 11 px), neu bei jeder Bewegung und wenn sich die Breite ändert.
+  var VL_SPANNEN = [12, 24, 48, 96], VL_SCHNEE = { 71: 1, 73: 1, 75: 1, 77: 1, 85: 1, 86: 1 }, VL_ZURUECK_MS = 3000, VL_LUPE_MS = 5000;
+  function vlSpanne() { var v = +WP.merk('verlauf-spanne'); return VL_SPANNEN.indexOf(v) >= 0 ? v : 24; }
+  // versatz: Stunden, um die die Mitte gegenüber „Jetzt“ verschoben ist. Liefert { svg, legende, versatz (begrenzt), pxh } oder null.
+  function verlaufBild(d, B, versatz, spanne) {
+    var st = d.stunden, N = st.length;
+    if (N < 2) return null;
     // Die laufende Stunde wird beim Zeichnen gesucht (nicht beim Laden gemerkt). Fehlt sie – gespeicherter Stand, dessen Stunden das
-    // Jetzt nicht mehr enthalten –, gibt es keine Jetzt-Linie und keinen Wert, nur den Verlauf des gespeicherten Stands.
+    // Jetzt nicht mehr enthalten –, gibt es kein „Jetzt“: die Mitte beginnt eine halbe Spanne nach dem ersten Wert.
     var jz = WP.jetzt(d), ji = -1, q;
-    for (q = 0; q < d.stunden.length; q++) if (String(d.stunden[q].zeit).slice(0, 13) === jz.datum + 'T' + jz.hh) { ji = q; break; }
-    var hatJetzt = ji >= 0, basis = hatJetzt ? ji : d.jetztIdx;
-    var von = Math.max(0, Math.min(basis - (hatJetzt ? VL_ZURUECK : 0), d.stunden.length - 1 - VL_STD)), st = d.stunden.slice(von, von + VL_STD + 1);
-    if (st.length < VL_STD + 1) return '';
-    var H = 176, L = 10, R = 34, O = 26, U = 24, w = B - L - R, hh = H - O - U, n = VL_STD;
-    var jetzt = hatJetzt ? Math.max(0, Math.min(1, (ji - von + jz.minute / 60) / n)) : 0;
+    for (q = 0; q < N; q++) if (String(st[q].zeit).slice(0, 13) === jz.datum + 'T' + jz.hh) { ji = q; break; }
+    var hatJetzt = ji >= 0, jetztPos = hatJetzt ? ji + jz.minute / 60 : 0, grund = hatJetzt ? jetztPos : Math.min(N - 1, spanne / 2);
+    var m = Math.max(0, Math.min(N - 1, grund + versatz)), beiJetzt = hatJetzt && Math.abs(m - jetztPos) < 1 / 120;
+    var H = 206, L = 34, R = 10, O = 28, U = 24, w = B - L - R, hh = H - O - U, pxh = w / spanne, xm = L + w / 2;
     var f1 = function (v) { return v.toFixed(1); };
-    var x = function (k) { return L + (k / n) * w; }, xJ = L + jetzt * w, sp = w / n;
-    var alle = [];
-    st.forEach(function (s) { if (s.temp != null) alle.push(s.temp); if (s.gef != null) alle.push(s.gef); });
-    // Wert an der Jetzt-Linie: die Messung aus „Aktuell“, wenn sie höchstens eine Stunde alt ist, sonst der Wert der Kurve an dieser Stelle
-    var tj = null;
-    if (hatJetzt) {
-      var a0 = st[ji - von], a1 = st[ji - von + 1] || a0, frisch = Math.abs(Date.parse(d.aktuell.zeit + ':00Z') - Date.parse(jz.datum + 'T' + jz.hm + ':00Z')) <= 3600000;
-      tj = frisch && d.aktuell.temp != null ? d.aktuell.temp : a0.temp == null ? null : a1.temp == null ? a0.temp : a0.temp + (a1.temp - a0.temp) * jz.minute / 60;
-      if (tj != null) alle.push(tj);
-    }
-    if (!alle.length) return '';
-    var lo = Math.floor(Math.min.apply(null, alle) - 0.5), hi = Math.ceil(Math.max.apply(null, alle) + 0.5);
+    var x = function (k) { return xm + (k - m) * pxh; };
+    var k0 = Math.max(0, Math.floor(m - spanne / 2) - 1), k1 = Math.min(N - 1, Math.ceil(m + spanne / 2) + 1), k;
+    // Wert an der Mittellinie: bei „Jetzt“ die Messung aus „Aktuell“, wenn sie höchstens eine Stunde alt ist, sonst der Wert der Kurve
+    var mi = Math.min(N - 1, Math.floor(m)), a0 = st[mi], a1 = st[Math.min(N - 1, mi + 1)], br = m - mi;
+    var tm = a0.temp == null ? null : a1.temp == null ? a0.temp : a0.temp + (a1.temp - a0.temp) * br;
+    var frisch = hatJetzt && d.aktuell.temp != null && Math.abs(Date.parse(d.aktuell.zeit + ':00Z') - Date.parse(jz.datum + 'T' + jz.hm + ':00Z')) <= 3600000;
+    if (beiJetzt && frisch) tm = d.aktuell.temp;
+    // Skala über alle geladenen Stunden, damit sie beim Wischen nicht springt
+    var lo = Infinity, hi = -Infinity;
+    st.forEach(function (s) { [s.temp, s.gef].forEach(function (v) { if (v != null) { if (v < lo) lo = v; if (v > hi) hi = v; } }); });
+    if (frisch) { lo = Math.min(lo, d.aktuell.temp); hi = Math.max(hi, d.aktuell.temp); }
+    if (!isFinite(lo)) return null;
+    lo = Math.floor(lo - 0.5); hi = Math.ceil(hi + 0.5);
     if (hi <= 0 && hi > -3) hi = 1;          // Nullgrad-Grenze in Sicht holen, wenn sie nah ist
     if (lo >= 0 && lo < 3) lo = -1;
     var y = function (v) { return O + hh - ((v - lo) / (hi - lo)) * hh; };
     var kurve = function (feld) {
-      var p = []; st.forEach(function (s, k) { if (s[feld] != null) p.push([x(k), y(s[feld])]); });
+      var p = []; for (var i = k0; i <= k1; i++) if (st[i][feld] != null) p.push([x(i), y(st[i][feld])]);
       if (p.length < 2) return '';
       var dd = 'M' + f1(p[0][0]) + ' ' + f1(p[0][1]);
-      for (var k = 1; k < p.length - 1; k++) dd += ' Q' + f1(p[k][0]) + ' ' + f1(p[k][1]) + ' ' + f1((p[k][0] + p[k + 1][0]) / 2) + ' ' + f1((p[k][1] + p[k + 1][1]) / 2);
+      for (var j = 1; j < p.length - 1; j++) dd += ' Q' + f1(p[j][0]) + ' ' + f1(p[j][1]) + ' ' + f1((p[j][0] + p[j + 1][0]) / 2) + ' ' + f1((p[j][1] + p[j + 1][1]) / 2);
       return dd + ' L' + f1(p[p.length - 1][0]) + ' ' + f1(p[p.length - 1][1]);
     };
-    var s = '<rect class="vl-flaeche" x="' + L + '" y="' + O + '" width="' + f1(w) + '" height="' + hh + '" fill="none"/>', k;
-    for (k = 0; k < n; k++) if (!st[k].istTag) s += '<rect class="vl-nacht" x="' + f1(x(k)) + '" y="' + O + '" width="' + f1(sp + 0.5) + '" height="' + hh + '"/>';
+    // --- bewegter Teil (auf die Zeichenfläche beschnitten) ---
+    var g = '';
+    // Nacht: zusammenhängende Stunden als EIN Rechteck (einzelne Stundenstreifen zeigen Fugen)
+    for (k = k0; k < k1; k++) if (!st[k].istTag) { var bis = k; while (bis + 1 < k1 && !st[bis + 1].istTag) bis++; g += '<rect class="vl-nacht" x="' + f1(x(k)) + '" y="' + O + '" width="' + f1((bis - k + 1) * pxh) + '" height="' + hh + '"/>'; k = bis; }
+    // Säulen von unten: Sonne nach Minuten der Stunde, Niederschlag nach Menge (höchste Säule = halbe Höhe, mindestens auf 1 mm bezogen).
+    // Open-Meteo gibt beides als Summe der VORANGEHENDEN Stunde: der Wert zu 10:00 gehört in die Spalte 09–10 Uhr.
+    var rmax = 1; for (k = 1; k < N; k++) rmax = Math.max(rmax, st[k].regen || 0);   // über alle Stunden: die Höhe ändert sich beim Wischen nicht
+    var saeule = function (kl, kk, anteil) { var h = Math.max(2, anteil * hh * 0.5); return '<rect class="' + kl + '" x="' + f1(x(kk - 1) + (pxh > 6 ? 1 : 0.25)) + '" y="' + f1(O + hh - h) + '" width="' + f1(Math.max(1, pxh - (pxh > 6 ? 2 : 0.5))) + '" height="' + f1(h) + '" rx="' + (pxh > 6 ? 2 : 0) + '"/>'; };
+    var imBild = function (kk) { return x(kk) > L && x(kk - 1) < L + w; };
+    for (k = Math.max(1, k0); k <= k1; k++) if (st[k].sonne > 0 && imBild(k)) g += saeule('vl-sonne', k, Math.min(1, st[k].sonne / 60));
+    for (k = Math.max(1, k0); k <= k1; k++) if (st[k].regen > 0 && imBild(k)) g += saeule(VL_SCHNEE[st[k].code] ? 'vl-schnee' : 'vl-regen', k, st[k].regen / rmax);
+    g += '<path class="vl-gef" d="' + kurve('gef') + '"/><path class="vl-temp" d="' + kurve('temp') + '"/>';
+    if (hatJetzt && !beiJetzt && x(jetztPos) > L && x(jetztPos) < L + w) g += '<line class="vl-jetzt-marke" x1="' + f1(x(jetztPos)) + '" x2="' + f1(x(jetztPos)) + '" y1="' + O + '" y2="' + (O + hh) + '"/>';
+    // --- fester Teil ---
+    var s = '<defs><clipPath id="vl-ausschnitt"><rect x="' + L + '" y="' + O + '" width="' + f1(w) + '" height="' + hh + '"/></clipPath></defs>' +
+      '<rect class="vl-flaeche" x="' + L + '" y="' + O + '" width="' + f1(w) + '" height="' + hh + '" fill="none"/>';
     if (lo < 0) {
       var y0 = Math.max(O, y(0));
       s += '<rect class="vl-frost" x="' + L + '" y="' + f1(y0) + '" width="' + f1(w) + '" height="' + f1(O + hh - y0) + '"/>';
       if (hi > 0) s += '<line class="vl-null" x1="' + L + '" x2="' + f1(L + w) + '" y1="' + f1(y0) + '" y2="' + f1(y0) + '"/>';
     }
-    var schritt = hi - lo <= 5 ? 1 : hi - lo <= 12 ? 2 : 5;
+    var schritt = hi - lo <= 5 ? 1 : hi - lo <= 12 ? 2 : hi - lo <= 30 ? 5 : 10;
     for (var v = Math.ceil(lo / schritt) * schritt; v <= hi; v += schritt) {
       if (!(v === 0 && lo < 0 && hi > 0)) s += '<line class="vl-gitter" x1="' + L + '" x2="' + f1(L + w) + '" y1="' + f1(y(v)) + '" y2="' + f1(y(v)) + '"/>';
-      s += '<text class="vl-achse' + (v === 0 ? ' vl-achse-null' : '') + '" x="' + f1(L + w + 6) + '" y="' + f1(y(v) + 4) + '">' + v + '°</text>';
+      s += '<text class="vl-achse vl-grad' + (v === 0 ? ' vl-achse-null' : '') + '" text-anchor="end" x="' + (L - 6) + '" y="' + f1(y(v) + 4) + '">' + v + '°</text>';
     }
-    // Säulen von unten: Sonne nach Minuten der Stunde, Niederschlag nach Menge (höchste Säule = halbe Höhe, mindestens auf 1 mm bezogen).
-    // Open-Meteo gibt beides als Summe der VORANGEHENDEN Stunde: der Wert zu 10:00 gehört in die Spalte 09–10 Uhr.
-    var rmax = 1; for (k = 1; k <= n; k++) rmax = Math.max(rmax, st[k].regen || 0);
-    var saeule = function (kl, kk, anteil) { var h = Math.max(2, anteil * hh * 0.5); return '<rect class="' + kl + '" x="' + f1(x(kk - 1) + 1) + '" y="' + f1(O + hh - h) + '" width="' + f1(sp - 2) + '" height="' + f1(h) + '" rx="2"/>'; };
-    for (k = 1; k <= n; k++) if (st[k].sonne > 0) s += saeule('vl-sonne', k, Math.min(1, st[k].sonne / 60));
-    for (k = 1; k <= n; k++) if (st[k].regen > 0) s += saeule(VL_SCHNEE[st[k].code] ? 'vl-schnee' : 'vl-regen', k, st[k].regen / rmax);
-    for (k = 0; k <= n; k++) { var zt = WP.zeitTeile(st[k].zeit); if (zt && zt.stunde % 3 === 0 && (!hatJetzt || Math.abs(x(k) - xJ) > 20)) s += '<text class="vl-achse" text-anchor="middle" x="' + f1(x(k)) + '" y="' + (H - 7) + '">' + zt.stunde + '</text>'; }
-    s += '<path class="vl-gef" d="' + kurve('gef') + '"/><path class="vl-temp" d="' + kurve('temp') + '"/>';
-    if (hatJetzt) s += '<line class="vl-jetzt-linie" x1="' + f1(xJ) + '" x2="' + f1(xJ) + '" y1="' + (O - 4) + '" y2="' + (O + hh) + '"/>';
+    s += '<g clip-path="url(#vl-ausschnitt)">' + g + '</g>';
+    // Uhrzeiten unten; um Mitternacht der Wochentag. Platz für die Beschriftung der Mitte bleibt frei.
+    var mz = WP.zeitTeile(a0.zeit), minute = Math.round(br * 60), mh = mz ? mz.stunde : 0;
+    if (minute === 60) { minute = 0; mz = WP.zeitTeile(a1.zeit) || mz; mh = mz ? mz.stunde : 0; }
+    var unten = beiJetzt ? 'Jetzt' : (mz ? mz.wt + ' ' + WP.hh(mh) + ':' + WP.hh(minute) : ''), frei = beiJetzt ? 22 : 38;
+    var takt = spanne <= 12 ? 2 : spanne <= 24 ? 3 : spanne <= 48 ? 6 : 12;
+    for (k = k0; k <= k1; k++) {
+      var zt = WP.zeitTeile(st[k].zeit), xk = x(k);
+      if (zt && zt.stunde % takt === 0 && xk >= L + 4 && xk <= L + w - 2 && Math.abs(xk - xm) > frei) s += '<text class="vl-achse" text-anchor="middle" x="' + f1(xk) + '" y="' + (H - 7) + '">' + (zt.stunde === 0 ? zt.wt : zt.stunde) + '</text>';
+    }
+    s += '<line class="vl-jetzt-linie" x1="' + f1(xm) + '" x2="' + f1(xm) + '" y1="' + (O - 5) + '" y2="' + (O + hh) + '"/>';
     var wert = '';
-    if (tj != null) {
-      var yj = y(tj), ys = Math.max(2, yj - 21);
-      wert = WP.dez(tj, 1) + '°';
-      s += '<line class="vl-fuehrung" x1="' + L + '" x2="' + f1(xJ) + '" y1="' + f1(yj) + '" y2="' + f1(yj) + '"/><circle class="vl-punkt" cx="' + f1(xJ) + '" cy="' + f1(yj) + '" r="4.5"/>' +
-        '<rect class="vl-schild" x="' + L + '" y="' + f1(ys) + '" width="52" height="18" rx="9"/><text class="vl-wert" text-anchor="middle" x="' + (L + 26) + '" y="' + f1(ys + 13) + '">' + wert + '</text>';
+    if (tm != null) {
+      wert = WP.dez(tm, 1) + '°';
+      s += '<circle class="vl-punkt" cx="' + f1(xm) + '" cy="' + f1(y(tm)) + '" r="4.5"/>' +
+        '<rect class="vl-schild" x="' + f1(xm - 26) + '" y="4" width="52" height="18" rx="9"/><text class="vl-wert" text-anchor="middle" x="' + f1(xm) + '" y="17">' + wert + '</text>';
     }
-    if (hatJetzt) s += '<text class="vl-jetzt" text-anchor="middle" x="' + f1(Math.max(L + 14, Math.min(L + w - 14, xJ))) + '" y="' + (H - 7) + '">Jetzt</text>';
-    var temps = st.slice(hatJetzt ? ji - von : 0).map(function (q) { return q.temp; }).filter(function (q) { return q != null; });
-    var text = 'Temperaturverlauf' + (wert ? ': jetzt ' + wert.replace('°', ' Grad') : '') + (temps.length > 1 ? ', in den nächsten ' + (temps.length - 1) + ' Stunden zwischen ' + rund(Math.min.apply(null, temps)) + ' und ' + rund(Math.max.apply(null, temps)) + ' Grad' : '');
-    var zurueck = hatJetzt ? ji - von : 0, z0 = WP.zeitTeile(st[0].zeit), da = function (kl) { return s.indexOf('class="' + kl + '"') >= 0; };
-    var leg = '<span><i class="vl-l-temp"></i>Temperatur</span><span><i class="vl-l-gef"></i>gefühlt</span>' + (da('vl-sonne') ? '<span><i class="vl-l-sonne"></i>Sonne</span>' : '') +
-      (da('vl-regen') ? '<span><i class="vl-l-regen"></i>Regen</span>' : '') + (da('vl-schnee') ? '<span><i class="vl-l-schnee"></i>Schnee</span>' : '');
-    return '<div class="vl-kopf"><b>Verlauf</b><span>' + (hatJetzt ? (zurueck ? zurueck + ' Std. zurück · ' : '') + (n - zurueck) + ' Std. voraus' : 'Gespeicherter Stand' + (z0 ? ' ab ' + z0.dt + ' ' + z0.hh + ' Uhr' : '')) + '</span></div>' +
-      '<svg viewBox="0 0 ' + B + ' ' + H + '" width="' + B + '" height="' + H + '" role="img" aria-label="' + esc(text) + '" data-von="' + esc(st[0].zeit) + '" data-bis="' + esc(st[n].zeit) + '" data-jetzt="' + (hatJetzt ? jetzt.toFixed(4) : '') + '">' + s + '</svg>' +
-      '<div class="vl-legende">' + leg + '</div>';
+    s += '<text class="vl-jetzt" text-anchor="middle" x="' + f1(xm) + '" y="' + (H - 7) + '">' + esc(unten) + '</text>';
+    var text = 'Temperaturverlauf, ' + spanne + ' Stunden im Bild' + (wert ? ': ' + (beiJetzt ? 'jetzt' : unten) + ' ' + wert.replace('°', ' Grad') : '') + '. Wischen verschiebt die Zeit, Antippen zeigt die Lupe.';
+    var iso = mz ? mz.datum + 'T' + WP.hh(mh) + ':' + WP.hh(minute) : '';
+    var da = function (kl) { return g.indexOf('class="' + kl + '"') >= 0; };
+    return {
+      svg: '<svg viewBox="0 0 ' + B + ' ' + H + '" width="' + B + '" height="' + H + '" role="img" aria-label="' + esc(text) + '" data-mitte="' + esc(iso) + '" data-spanne="' + spanne + '" data-bei-jetzt="' + (beiJetzt ? 1 : 0) + '">' + s + '</svg>',
+      legende: '<span><i class="vl-l-temp"></i>Temperatur</span><span><i class="vl-l-gef"></i>gefühlt</span>' + (da('vl-sonne') ? '<span><i class="vl-l-sonne"></i>Sonne</span>' : '') +
+        (da('vl-regen') ? '<span><i class="vl-l-regen"></i>Regen</span>' : '') + (da('vl-schnee') ? '<span><i class="vl-l-schnee"></i>Schnee</span>' : ''),
+      versatz: m - grund, pxh: pxh
+    };
   }
-  var vlWaechter = null;
+  var vlAbbau = null;
   function verlaufEinbauen(el, d) {
-    if (vlWaechter) { vlWaechter.disconnect(); vlWaechter = null; }
+    if (vlAbbau) { vlAbbau(); vlAbbau = null; }
     if (!el) return;
-    var breite = 0, zeichne = function () { var b = Math.round(el.clientWidth); if (b < 200 || b === breite) return; breite = b; el.innerHTML = verlaufSvg(d, b); el.hidden = !el.innerHTML; };
+    el.innerHTML = '<div class="vl-bild"><div class="vl-svg" tabindex="0" role="group" aria-label="Temperaturverlauf. Pfeiltasten links und rechts verschieben die Zeit, Eingabetaste zeigt die Lupe."></div><div class="vl-lupe" hidden>' +
+      '<button type="button" class="vl-minus" aria-label="Mehr Stunden zeigen">' + WP.icons.minus + '</button>' + WP.icons.lupe +
+      '<button type="button" class="vl-plus" aria-label="Weniger Stunden zeigen, genauer">' + WP.icons.plus + '</button></div></div><div class="vl-legende"></div>';
+    var flaeche = el.querySelector('.vl-svg'), lupe = el.querySelector('.vl-lupe'), legende = el.querySelector('.vl-legende');
+    var breite = 0, versatz = 0, spanne = vlSpanne(), pxh = 1, bild = 0, zurueck = 0, lupeZeit = 0, fahrt = 0, legAlt = '', offen = false;
+    var zeichne = function () {
+      var b = Math.round(el.clientWidth); if (b < 200) { offen = true; return; }   // Reiter verborgen: beim Wiederzeigen nachholen
+      breite = b; offen = false;
+      var r = verlaufBild(d, b, versatz, spanne);
+      el.hidden = !r; if (!r) return;
+      versatz = r.versatz; pxh = r.pxh; flaeche.innerHTML = r.svg;
+      if (r.legende !== legAlt) { legende.innerHTML = legAlt = r.legende; }
+      lupe.querySelector('.vl-plus').disabled = spanne === VL_SPANNEN[0];
+      lupe.querySelector('.vl-minus').disabled = spanne === VL_SPANNEN[VL_SPANNEN.length - 1];
+    };
+    var bald = function () { if (!bild) bild = global.requestAnimationFrame(function () { bild = 0; zeichne(); }); };
+    var halt = function () { clearTimeout(zurueck); zurueck = 0; if (fahrt) { global.cancelAnimationFrame(fahrt); fahrt = 0; } };
+    // Zurück auf „Jetzt“: kurze Fahrt, bei „Bewegung reduzieren“ ein Sprung
+    var heim = function () {
+      var von = versatz, t0 = 0, ruhig = global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!von) return;
+      if (ruhig) { versatz = 0; zeichne(); return; }
+      var schritt = function (t) {
+        if (!t0) t0 = t;
+        var q = Math.min(1, (t - t0) / 450), e = 1 - Math.pow(1 - q, 3);
+        versatz = von * (1 - e); zeichne();
+        fahrt = q < 1 ? global.requestAnimationFrame(schritt) : 0;
+      };
+      fahrt = global.requestAnimationFrame(schritt);
+    };
+    var heimBald = function () { halt(); if (versatz) zurueck = setTimeout(heim, VL_ZURUECK_MS); };
+    var lupeAn = function () {
+      lupe.hidden = false; clearTimeout(lupeZeit);
+      lupeZeit = setTimeout(function () { if (lupe.contains(document.activeElement)) lupeAn(); else lupe.hidden = true; }, VL_LUPE_MS);   // solange der Fokus darin steht, bleibt sie
+    };
+    // Wischen: waagerecht gehört die Bewegung dem Bild (touch-action: pan-y), senkrecht rollt die Seite wie gewohnt
+    var zeiger = null;
+    var ab = function (ev) {
+      if (zeiger != null || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
+      zeiger = { id: ev.pointerId, x: ev.clientX, v: versatz, weg: false };
+      halt();
+      try { flaeche.setPointerCapture(ev.pointerId); } catch (e) { }
+    };
+    var zug = function (ev) {
+      if (!zeiger || ev.pointerId !== zeiger.id) return;
+      var dx = ev.clientX - zeiger.x;
+      if (!zeiger.weg && Math.abs(dx) < 6) return;
+      zeiger.weg = true; versatz = zeiger.v - dx / pxh; bald();
+    };
+    var auf = function (ev) {
+      if (!zeiger || ev.pointerId !== zeiger.id) return;
+      var tipp = !zeiger.weg && ev.type === 'pointerup';
+      zeiger = null;
+      if (tipp) lupeAn();
+      heimBald();
+    };
+    flaeche.addEventListener('keydown', function (ev) {
+      if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { ev.preventDefault(); halt(); versatz += ev.key === 'ArrowRight' ? 1 : -1; zeichne(); heimBald(); }
+      else if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); lupeAn(); }
+    });
+    flaeche.addEventListener('pointerdown', ab); flaeche.addEventListener('pointermove', zug);
+    flaeche.addEventListener('pointerup', auf); flaeche.addEventListener('pointercancel', auf);
+    var stufe = function (richtung) {
+      var i = VL_SPANNEN.indexOf(spanne) + richtung;
+      if (i < 0 || i >= VL_SPANNEN.length) return;
+      spanne = VL_SPANNEN[i]; WP.merk('verlauf-spanne', spanne);
+      zeichne(); lupeAn(); heimBald();
+    };
+    lupe.querySelector('.vl-plus').addEventListener('click', function () { stufe(-1); });
+    lupe.querySelector('.vl-minus').addEventListener('click', function () { stufe(1); });
+    var waechter = null;
+    if (global.ResizeObserver) { waechter = new ResizeObserver(function () { if (offen || Math.round(el.clientWidth) !== breite) zeichne(); }); waechter.observe(el); }
+    vlAbbau = function () { halt(); clearTimeout(lupeZeit); if (bild) global.cancelAnimationFrame(bild); if (waechter) waechter.disconnect(); };
     zeichne();
-    if (!global.ResizeObserver && !el.innerHTML) el.hidden = true;   // alter Browser und noch keine Breite: keine leere Kachel
-    if (global.ResizeObserver) { vlWaechter = new ResizeObserver(zeichne); vlWaechter.observe(el); }
+    if (!global.ResizeObserver && !breite) el.hidden = true;   // alter Browser und noch keine Breite: keine leere Kachel
   }
 
   // ---------- Tagesliste ----------
