@@ -1439,6 +1439,23 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
 .wc-vb-zu .ic { width: 22px; height: 22px; }
 .wc-vb-zeit { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + var(--s2)); margin: 0; text-align: center; color: #fff; font-size: var(--fs-footnote); font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px rgba(0,0,0,.8); pointer-events: none; }
 
+/* ---------- Stationskarte (Reiter Stationen, Ansicht „Karte“) ---------- */
+.st-ansicht { margin: var(--s3) var(--rand) 0; }
+.st-karte { height: min(62vh, 520px); min-height: 320px; margin: 0 var(--rand); border-radius: var(--r-kachel); overflow: hidden; background: var(--bg-2); position: relative; z-index: 0; }
+/* Reliefkarte gedämpft, damit Marken und Punkte ruhig darauf stehen */
+.st-karte img.leaflet-tile { filter: saturate(.45) contrast(.92); }   /* an den Kachelbildern: am Kachel-Rahmen (Größe 0) zeichnet WebKit den Filter nicht */
+.sk-mk { background: none; border: 0; }
+/* Tippfläche 44 × 44 px, sichtbar ist nur das Schild in der Mitte (darf breiter sein) */
+.sk-marke { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; padding: 0; background: none; border: 0; cursor: pointer; }
+.sk-marke span { font-size: 12px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; color: #10203A; background: #fff;
+  border: 2px solid var(--sk-farbe, #2F6FDE); border-radius: 9px; padding: 4px 6px; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
+.sk-dwd { --sk-farbe: #2F6FDE; } .sk-luft { --sk-farbe: #2E9E5B; } .sk-pegel { --sk-farbe: #0FA3B1; } .sk-metar { --sk-farbe: #8B5CF6; }
+.sk-privat, .sk-klima { --sk-farbe: #FFB020; }
+.sk-legende { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); margin: var(--s3) calc(var(--rand) + var(--s4)) 0; font-size: var(--fs-caption); color: var(--label-2); }
+.sk-l::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--sk-farbe); margin-right: 6px; }
+.sk-quelle { padding-top: var(--s3); }
+.sk-blatt { margin-top: var(--s3); }
+
 </style>
 </head>
 <body>
@@ -6803,7 +6820,9 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
    Quellen: DWD über Bright Sky (direkt), PEGELONLINE (direkt, ein Abruf für alle Pegel), Luftdaten des Umweltbundesamts
    und Flugwetter METAR über den Bildspeicher (dort kein CORS), private Stationen (RSS) über den Bildspeicher nur mit Code.
    Oben: DWD-Warnungen und „Mannheim jetzt“: je Messwert die nächste Station, die ihn liefert, Mannheim-Vogelstang zuerst
-   (Bright Sky führt das mit einer Stationsliste in Vorrangfolge selbst zusammen und nennt die Ersatzquelle je Wert). */
+   (Bright Sky führt das mit einer Stationsliste in Vorrangfolge selbst zusammen und nennt die Ersatzquelle je Wert).
+   Wetterwerte der LUBW (Temperatur, Feuchte, Wind) an ihren Luftmessstationen: je Messgröße eine kleine Tabelle für alle
+   Stationen (lupo-cloud.de, direkt). Umschalter Liste · Karte: die Karte samt Klimasensoren der Stadt steht in stationskarte.js. */
 (function (global) {
   'use strict';
   var WP = global.WP = global.WP || {};
@@ -6822,11 +6841,14 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
     'pegel-ziegelhausen-ams-neckar': '3944c1fd-39f5-47b1-bb6e-323db05d70e8', 'pegel-rockenau-ska-neckar': '4c00a166-7d6d-48d7-b4dc-673b96b4041e'
   };
   var ARTEN = { dwd: 'DWD-Station', pegel: 'Pegel', luft: 'Luftmessstation', metar: 'Flugwetter', privat: 'Private Station' };
-  var FILTER = [['alle', 'Alle'], ['dwd', 'Wetter'], ['pegel', 'Pegel'], ['luft', 'Luft'], ['metar', 'Flug']];
+  var LUBW = 'https://lupo-cloud.de/air-app/meteo-table?component=', LUBW_FELDER = { t: 'meteo-tluft', rf: 'meteo-rlf', wind: 'meteo-wiv' };
+  var FILTER = [['alle', 'Alle'], ['dwd', 'Wetter'], ['pegel', 'Pegel'], ['luft', 'Luft'], ['metar', 'Flug'], ['klima', 'Stadtklima']];
   var LQI = ['sehr gut', 'gut', 'mäßig', 'schlecht', 'sehr schlecht'];
   var NEU_MS = 10 * 60000;
 
   var liste = null, heidelberg = [], werte = {}, jetztWerte = null, geladen = 0, filter = WP.merk('stationen-filter') || 'alle', pane = null;
+  var ansicht = WP.merk('stationen-ansicht') === 'karte' ? 'karte' : 'liste';
+  var lubw = {}, lubwStand = 0, lubwFrisch = false;   // lubwFrisch: alle Tabellen in diesem Lauf geladen; sonst steht das Alter dabei
   // Zuletzt geladene Werte (wpma-stationen-letzt): ohne Netz zeigt der Reiter sie mit ihrem Stand statt leerer Platzhalter
   var ohneNetz = false, LETZT_MAX_MS = 7 * 86400000;
   (function () {
@@ -6834,10 +6856,11 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
     if (!l || typeof l !== 'object' || !(Date.now() - l.stand < LETZT_MAX_MS)) return;   // ohne Datum oder älter als 7 Tage: nicht zeigen
     Object.keys(l.werte || {}).forEach(function (k) { if (l.werte[k] && !l.werte[k].fehlt) werte[k] = Object.assign(l.werte[k], { alt: true }); });
     if (l.jetzt) jetztWerte = l.jetzt;
+    if (l.lubw && l.lubw.werte && l.lubw.stand) { lubw = l.lubw.werte; lubwStand = l.lubw.stand; }
   })();
   function letztMerken() {
     var w = {}; Object.keys(werte).forEach(function (k) { if (!werte[k].fehlt) w[k] = werte[k]; });
-    WP.merk('stationen-letzt', { stand: Date.now(), werte: w, jetzt: jetztWerte });
+    WP.merk('stationen-letzt', { stand: Date.now(), werte: w, jetzt: jetztWerte, lubw: { stand: lubwStand, werte: lubw } });
   }
   // Abruf gescheitert: Station ohne alten Wert bekommt den Zustand „fehlt“ statt ewig zu laden
   function fehlt(stationen) {
@@ -6915,6 +6938,32 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
       werte[s.id] = { art: 'metar', m: m, ms: Date.parse(m.reportTime || '') || (m.obsTime ? m.obsTime * 1000 : NaN) };
     });
   }
+  // LUBW: aktueller 30-Minuten-Wert je Station, Kennung wie in der Stationsliste (luft-debw005 -> debw005); Wind in m/s
+  function lubwHolen() {
+    var felder = Object.keys(LUBW_FELDER), geladen = 0;
+    return Promise.all(felder.map(function (f) {
+      return json(LUBW + LUBW_FELDER[f]).then(function (j) {
+        var zeilen = ((j || {}).table || {}).data; if (!Array.isArray(zeilen)) return;
+        // Tabelle geladen: alte Werte dieser Messgröße gelten nicht mehr, auch wenn eine Station gerade keinen aktuellen Wert hat
+        Object.keys(lubw).forEach(function (id) { delete lubw[id][f]; });
+        zeilen.forEach(function (z) {
+          var id = String((z.parameters || {}).id || '').toLowerCase(), v = (z.data || [])[1];
+          if (!/^[a-z0-9]+$/.test(id) || v == null || v === '' || isNaN(+v)) return;
+          (lubw[id] = lubw[id] || {})[f] = +v;
+        });
+        geladen++;
+      }, function () { });
+    })).then(function () {
+      lubwFrisch = geladen === felder.length;
+      if (lubwFrisch) lubwStand = Date.now();
+    });
+  }
+  function lubwZeit() { return 'Wetterwerte: LUBW, ' + (lubwFrisch ? 'Mittel der letzten 30 Min.' : lubwStand ? 'geladen ' + WP.alterText(lubwStand) : 'Stand unbekannt'); }
+  function lubwVon(s) { return s.art === 'luft' ? lubw[s.id.replace(/^luft-/, '')] : null; }
+  function lubwHtml(s) {
+    var l = lubwVon(s); if (!l) return '';
+    return wert('Temperatur', zahl(l.t, 1, '°C')) + wert('Feuchte', zahl(l.rf, 0, '%')) + wert('Wind', l.wind == null ? null : dez(l.wind * 3.6, 0) + ' km/h');
+  }
   function privatHolen() {
     if (!WP.privat.code() || !WP.worker.adresse()) return Promise.resolve([]);
     return WP.worker.holen('/stationen/privat').then(function (j) {
@@ -6935,7 +6984,8 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
     return Promise.all([
       jetztHolen(dwd).then(jetztZeichnen, function () { }),
       pegelHolen(liste.filter(function (s) { return s.art === 'pegel'; })).then(aktualisieren, function () { }),
-      privatHolen().then(function (l) { privatListe = l; listeZeichnen(); }),
+      privatHolen().then(function (l) { privatListe = l; listeZeichnen(); kartenMelden('werte'); }),
+      lubwHolen().then(aktualisieren),
       nacheinander(aufgaben, 4)
     ]).then(letztMerken);
   }
@@ -6954,7 +7004,9 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
       return { werte: s.fehler ? '' : '<span class="st-text">' + esc(s.titel || '') + (s.text ? '<small>' + esc(s.text) + '</small>' : '') + '</span>',
         zeit: s.fehler ? 'gerade nicht erreichbar' : zeitHtml(Date.parse(s.zeit || '')) };
     }
-    if ((s.art === 'luft' || s.art === 'metar') && !mitWorker) return { werte: '', zeit: 'Kommt über den Bildspeicher, der noch nicht eingerichtet ist.' };
+    if ((s.art === 'luft' || s.art === 'metar') && !mitWorker) return { werte: lubwHtml(s), zeit: (lubwHtml(s) ? lubwZeit() + ' Luftdaten kommen' : 'Kommt') + ' über den Bildspeicher, der noch nicht eingerichtet ist.' };
+    // Luftdaten (Bildspeicher) noch nicht da oder gescheitert: die Wetterwerte der LUBW stehen trotzdem
+    if (s.art === 'luft' && (!v || v.fehlt) && lubwHtml(s)) return { werte: lubwHtml(s), zeit: lubwZeit() + (v ? ' Luftdaten gerade nicht erreichbar.' : '') };
     if (!v) return { werte: '<span class="st-lade skeleton"></span>', zeit: '' };
     if (v.fehlt) return { werte: '<span class="st-leise">' + (navigator.onLine === false ? 'Kein Netz' : 'Kein Netz oder Quelle nicht erreichbar') + ' – noch keine gespeicherten Werte</span>', zeit: '' };
     if (s.art === 'dwd') {
@@ -6970,9 +7022,10 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
         zeit: zeitHtml(v.ms), hinweis: h, hinweisArt: v.mnw === 'low' ? 'niedrig' : 'hoch' };
     }
     if (s.art === 'luft') {
-      if (v.leer) return { werte: '<span class="st-leise">Gerade keine Messwerte</span>', zeit: '' };
-      return { werte: wert('Luft', v.lqi != null && LQI[v.lqi] ? LQI[v.lqi] : null) + wert('NO₂', zahl(v.no2, 0, 'µg/m³')) + wert('PM10', zahl(v.pm10, 0, 'µg/m³')) + wert('PM2,5', zahl(v.pm25, 0, 'µg/m³')) + wert('Ozon', zahl(v.o3, 0, 'µg/m³')),
-        zeit: (v.bis ? 'Stundenmittel bis ' + v.bis + ' Uhr (vorläufig)' : '') + (v.alt && v.geholt ? ' · geladen ' + WP.alterText(v.geholt) : '') };
+      var lw = lubwHtml(s), lz = lw ? ' · ' + lubwZeit() : '';
+      if (v.leer) return { werte: lw || '<span class="st-leise">Gerade keine Messwerte</span>', zeit: lz.slice(3) };
+      return { werte: lw + wert('Luft', v.lqi != null && LQI[v.lqi] ? LQI[v.lqi] : null) + wert('NO₂', zahl(v.no2, 0, 'µg/m³')) + wert('PM10', zahl(v.pm10, 0, 'µg/m³')) + wert('PM2,5', zahl(v.pm25, 0, 'µg/m³')) + wert('Ozon', zahl(v.o3, 0, 'µg/m³')),
+        zeit: (v.bis ? 'Stundenmittel bis ' + v.bis + ' Uhr (vorläufig)' : '') + (v.alt && v.geholt ? ' · geladen ' + WP.alterText(v.geholt) : '') + lz };
     }
     if (s.art === 'metar') {
       var m = v.m, sicht = m.visib === '6+' || +m.visib >= 6 ? 'über 10 km' : m.visib != null ? dez(+m.visib * 1.609, 1) + ' km' : null;
@@ -6989,7 +7042,20 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
       '<div class="st-werte">' + i.werte + '</div>' + (i.hinweis ? '<div class="st-hinweis ' + i.hinweisArt + '">' + esc(i.hinweis) + '</div>' : '') +
       '<div class="st-zeit">' + i.zeit + '</div></div>';
   }
+  // Kurzer Messwert für die Marke auf der Karte
+  function kurz(s) {
+    var v = werte[s.id], l = lubwVon(s), grad = function (x) { return x == null || isNaN(x) ? null : dez(x, 1) + '°'; };
+    if (s.art === 'privat') return 'Privat';
+    if (s.art === 'luft') return (l && grad(l.t)) || (v && v.lqi != null && LQI[v.lqi]) || 'Luft';
+    if (!v || v.fehlt) return '–';
+    if (s.art === 'dwd') return grad(v.w.temperature) || (v.w.precipitation_10 != null ? dez(v.w.precipitation_10, 1) + ' mm' : '–');   // Niederschlagsstationen messen keine Temperatur
+    if (s.art === 'pegel') return v.w == null ? '–' : dez(v.w, 0) + ' cm';
+    if (s.art === 'metar') return grad(v.m.temp) || '–';
+    return '–';
+  }
+  function kartenMelden(was) { if (ansicht === 'karte' && WP.stationskarte) WP.stationskarte[was](); }
   function aktualisieren() {
+    kartenMelden('werte');
     if (!pane) return;
     pane.querySelectorAll('.st-kachel[data-station]').forEach(function (k) {
       var s = alleStationen().filter(function (x) { return x.id === k.dataset.station; })[0]; if (!s) return;
@@ -6998,10 +7064,14 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
     });
   }
   function alleStationen() { return liste.concat(privatListe).sort(function (a, b) { return a.km - b.km; }); }
+  function gefiltert() {
+    if (!liste) return [];
+    return alleStationen().filter(function (s) { return filter === 'alle' || s.art === filter || (filter === 'dwd' && s.art === 'privat'); });
+  }
   function listeZeichnen() {
     var ziel = pane && pane.querySelector('.st-liste'); if (!ziel) return;
-    var l = alleStationen().filter(function (s) { return filter === 'alle' || s.art === filter || (filter === 'dwd' && s.art === 'privat'); });
-    ziel.innerHTML = l.map(kachelHtml).join('') || WP.leer('Keine Stationen', 'Für diese Auswahl gibt es keine Stationen.');
+    if (filter === 'klima') { ziel.innerHTML = WP.leer('Nur auf der Karte', 'Die Klimasensoren der Stadt Mannheim liegen zu dicht für eine Liste. Du findest sie in der Ansicht „Karte“.'); return; }
+    ziel.innerHTML = gefiltert().map(kachelHtml).join('') || WP.leer('Keine Stationen', 'Für diese Auswahl gibt es keine Stationen.');
   }
   function jetztZeichnen() {
     var ziel = pane && pane.querySelector('.st-jetzt-platz'); if (!ziel || !jetztWerte) return;
@@ -7022,18 +7092,27 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
   }
   function zeichnen() {
     if (!pane) return;
-    pane.innerHTML = '<div class="hinweis st-offline" role="status" hidden></div><div class="st-jetzt-platz"></div><div class="st-filter" role="radiogroup" aria-label="Stationen auswählen">' + FILTER.map(function (f) {
+    if (WP.stationskarte) WP.stationskarte.weg();   // die alte Karte hängt sonst am ersetzten Inhalt
+    pane.innerHTML = '<div class="hinweis st-offline" role="status" hidden></div><div class="st-jetzt-platz"></div>' +
+      '<div class="segment st-ansicht" role="radiogroup" aria-label="Ansicht">' + [['liste', 'Liste'], ['karte', 'Karte']].map(function (a) {
+        return '<button type="button" role="radio" aria-checked="' + (a[0] === ansicht) + '" data-ansicht="' + a[0] + '">' + a[1] + '</button>';
+      }).join('') + '</div><div class="st-filter" role="radiogroup" aria-label="Stationen auswählen">' + FILTER.map(function (f) {
       return '<button type="button" class="chip' + (f[0] === filter ? ' aktiv' : '') + '" role="radio" aria-checked="' + (f[0] === filter) + '" data-filter="' + f[0] + '">' + f[1] + '</button>';
-    }).join('') + '</div><div class="st-liste"><div class="st-kachel skeleton"></div><div class="st-kachel skeleton"></div></div><div class="st-ende"></div>';
+    }).join('') + '</div><div class="st-karte-platz" hidden></div><div class="st-liste"><div class="st-kachel skeleton"></div><div class="st-kachel skeleton"></div></div><div class="st-ende"></div>';
+    pane.querySelector('.st-ansicht').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-ansicht]'); if (!b || b.dataset.ansicht === ansicht) return;
+      ansicht = b.dataset.ansicht; WP.merk('stationen-ansicht', ansicht);
+      ansichtZeigen();
+    });
     pane.querySelector('.st-filter').addEventListener('click', function (e) {
       var b = e.target.closest('[data-filter]'); if (!b) return;
       filter = b.dataset.filter; WP.merk('stationen-filter', filter);
       pane.querySelectorAll('[data-filter]').forEach(function (x) { var an = x === b; x.classList.toggle('aktiv', an); x.setAttribute('aria-checked', String(an)); });
-      listeZeichnen();
+      listeZeichnen(); kartenMelden('filter');
     });
     WP.warnungZeigen(pane, WP.MANNHEIM);
     listeLaden().then(function () {
-      jetztZeichnen(); listeZeichnen(); offlineZeigen();
+      jetztZeichnen(); listeZeichnen(); offlineZeigen(); ansichtZeigen();
       pane.querySelector('.st-ende').innerHTML = heidelbergHtml() + '<div class="hinweis">Entfernung von der Stadtmitte Mannheim. Quellen: Deutscher Wetterdienst (über Bright Sky), PEGELONLINE (WSV), Umweltbundesamt mit Daten der Länder, aviationweather.gov.' +
         (WP.worker.adresse() ? '' : ' Luftdaten und Flugwetter kommen über den Bildspeicher und fehlen, solange er nicht eingerichtet ist.') + '</div>';
       return allesHolen(false);
@@ -7041,12 +7120,183 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
       var l = pane.querySelector('.st-liste'); if (l) l.innerHTML = WP.leer('Stationsliste fehlt', 'Die Liste der Messstationen konnte nicht geladen werden.');
     });
   }
+  // Liste oder Karte: in der Kartenansicht bleiben nur Umschalter und Filter stehen
+  function ansichtZeigen() {
+    if (!pane) return;
+    var karte = ansicht === 'karte', platz = pane.querySelector('.st-karte-platz');
+    pane.querySelectorAll('[data-ansicht]').forEach(function (x) { x.setAttribute('aria-checked', String(x.dataset.ansicht === ansicht)); });
+    ['.st-jetzt-platz', '.st-liste', '.st-ende'].forEach(function (k) { var el = pane.querySelector(k); if (el) el.hidden = karte; });
+    if (!platz) return;
+    platz.hidden = !karte;
+    if (!WP.stationskarte) return;
+    if (karte) WP.stationskarte.zeigen(platz); else WP.stationskarte.weg();
+  }
+  // Was die Karte von den Stationen braucht
+  WP.stationen = { gefiltert: gefiltert, filter: function () { return filter; }, kurz: kurz, kachelHtml: kachelHtml, artName: function (s) { return ARTEN[s.art] || ''; },
+    wert: wert, zahl: zahl, zeitHtml: zeitHtml };
+
   WP.bei('privat', function () { geladen = 0; privatListe = []; if (WP.zustand.reiter === 'stationen') zeichnen(); });
 
   WP.module.stationen = {
     sichtbar: function (p) { pane = p; zeichnen(); },
-    zeichnen: function (p) { pane = p; }
+    zeichnen: function (p) { pane = p; },
+    verlassen: function () { if (WP.stationskarte) WP.stationskarte.weg(); }
   };
+})(window);
+
+/* ---- js/stationskarte.js ---- */
+/* WetterPro Mannheim – Reiter „Stationen“, Ansicht „Karte“: alle Messstellen der Region auf einer Karte.
+   Start-Ausschnitt: gut 21 km um die Stadtmitte in jede Richtung. Stationen der Liste (stationen.js) als Marke mit ihrem Messwert, Tippen öffnet
+   ein Blatt mit der Kachel der Station. Dazu das Klimamessnetz der Stadt Mannheim als Punkte: klimasensoren.json neben index.html
+   (online.py aus config/mannheim-klimasensoren.json, erzeugt von klimasensoren-holen.py). Die Stadt erlaubt 30 Abrufe je Stunde und
+   hat kein CORS, deshalb kommen die Werte eines Sensors erst beim Antippen und über den Bildspeicher (/stationen/klima?id=).
+   Gezeigt wird je Punkt der Sensor mit Temperatur (t); der Windsensor (w) bleibt weg, solange seine Einheit nicht belegt ist. */
+(function (global) {
+  'use strict';
+  var WP = global.WP = global.WP || {};
+  var esc = function (s) { return WP.esc(s); };
+
+  var KACHEL = 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', KACHEL_QUELLE = '© OpenStreetMap-Mitwirkende, SRTM © OpenTopoMap (CC-BY-SA)';
+  var UMKREIS = { lat: 0.19, lon: 0.292 };    // gut 21 km um die Stadtmitte in jede Richtung
+  var KLIMA_NEU_MS = 10 * 60000;              // so lange hält auch der Bildspeicher die Werte eines Sensors
+  var ARTEN = [['dwd', 'DWD'], ['luft', 'Luft und LUBW-Wetter'], ['pegel', 'Pegel'], ['metar', 'Flugwetter']];
+
+  var VORRANG = { dwd: 400, luft: 300, metar: 200, pegel: 100 };   // liegen Marken übereinander, ist die Wetterstation oben und antippbar
+
+  var map = null, el = null, platz = null, marken = null, punkte = null, leinwand = null;
+  var klima = null, klimaLaeuft = null, klimaWerte = {}, klimaSperre = 0, lauf = 0, wartet = 0;
+  var SPERRE_MS = 5 * 60000;                  // nach einem 429 der Stadt so lange keine weiteren Abrufe
+
+  function klimaLaden() {
+    if (klima) return Promise.resolve(klima);
+    if (klimaLaeuft) return klimaLaeuft;      // schnelle Filterwechsel holen die Liste nicht mehrfach
+    klimaLaeuft = fetch('klimasensoren.json', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(function (j) {
+      j.punkte = (j.punkte || []).filter(function (pt) { return pt.t && isFinite(pt.lat) && isFinite(pt.lon); });
+      klima = j; return j;
+    });
+    klimaLaeuft.then(function () { klimaLaeuft = null; }, function () { klimaLaeuft = null; });
+    return klimaLaeuft;
+  }
+  function radius() { var z = map.getZoom(); return z < 12 ? 3 : z < 14 ? 5 : 7; }
+
+  function zeigen(p) {
+    weg(); platz = p;
+    if (!global.L) { p.innerHTML = WP.leer('Karte fehlt', 'Der Kartenbaustein konnte nicht geladen werden.'); return; }
+    p.innerHTML = '<div class="st-karte" data-klima="0"></div><div class="sk-legende"></div><div class="hinweis sk-quelle"></div>';
+    el = p.querySelector('.st-karte');
+    map = L.map(el, { zoomControl: false, attributionControl: false, minZoom: 8, maxZoom: 17, zoomSnap: 0.25 });
+    el._skMap = map;                                   // für Tests und Fehlersuche erreichbar
+    if (global.matchMedia && global.matchMedia('(hover: hover)').matches) L.control.zoom({ position: 'topright' }).addTo(map);
+    L.tileLayer(KACHEL, { subdomains: 'abc', maxZoom: 17, crossOrigin: false }).addTo(map);
+    var m = WP.MANNHEIM;
+    map.fitBounds([[m.lat - UMKREIS.lat, m.lon - UMKREIS.lon], [m.lat + UMKREIS.lat, m.lon + UMKREIS.lon]], { animate: false });
+    leinwand = L.canvas({ padding: 0.3, tolerance: 19 });   // tolerance: Trefferfläche je Punkt mindestens 44 px (kleinster Radius 3 + 19)
+    punkte = L.layerGroup().addTo(map);
+    marken = L.layerGroup().addTo(map);
+    map.on('zoomend', function () { var r = radius(); punkte.eachLayer(function (c) { c.setRadius(r); }); });
+    markenZeichnen(); punkteZeichnen();
+  }
+  function weg() {
+    lauf++; clearTimeout(wartet);
+    if (map) { map.remove(); map = null; }
+    if (platz) platz.innerHTML = '';
+    el = platz = marken = punkte = leinwand = null;
+  }
+
+  // ---------- Stationen der Liste: Marke mit Messwert ----------
+  function markenZeichnen() {
+    if (!map) return;
+    var S = WP.stationen;
+    marken.clearLayers();
+    S.gefiltert().forEach(function (s) {
+      var text = S.kurz(s);
+      var html = '<button type="button" class="sk-marke sk-' + esc(s.art) + '" data-station="' + esc(s.id) + '" aria-label="' + esc(S.artName(s) + ' ' + s.name + ': ' + text) + '"><span>' + esc(text) + '</span></button>';
+      var mk = L.marker([s.lat, s.lon], { icon: L.divIcon({ className: 'sk-mk', html: html, iconSize: [44, 44], iconAnchor: [22, 22] }), keyboard: false, zIndexOffset: VORRANG[s.art] || 0 });
+      mk.on('click', function () { stationBlatt(s); });
+      mk.addTo(marken);
+    });
+    legende();
+  }
+  // Werte treffen einzeln ein: Marken gebündelt neu zeichnen
+  function werte() { clearTimeout(wartet); wartet = setTimeout(markenZeichnen, 120); }
+  function stationBlatt(s) {
+    WP.blattAuf('station', '<div class="st-liste sk-blatt">' + WP.stationen.kachelHtml(s) + '</div>', { titel: s.name, untertitel: WP.stationen.artName(s) });
+  }
+
+  // ---------- Klimamessnetz der Stadt: Punkte, Werte beim Antippen ----------
+  function klimaAn() { var f = WP.stationen.filter(); return f === 'alle' || f === 'klima'; }
+  function punkteZeichnen() {
+    if (!map) return;
+    var meiner = ++lauf, karte = map, ziel = el;
+    punkte.clearLayers(); ziel.dataset.klima = '0';
+    if (!klimaAn()) { legende(); return; }
+    klimaLaden().then(function (j) {
+      if (meiner !== lauf || karte !== map) return;
+      var r = radius();
+      j.punkte.forEach(function (pt) {
+        var c = L.circleMarker([pt.lat, pt.lon], { renderer: leinwand, radius: r, color: '#1A1200', weight: 1, fillColor: '#FFB020', fillOpacity: 0.95 });
+        c.on('click', function () { klimaBlatt(pt); });
+        c.addTo(punkte);
+      });
+      ziel.dataset.klima = String(j.punkte.length);
+      legende();
+    }, function () { if (meiner === lauf) legende(true); });
+  }
+  function filter() { markenZeichnen(); punkteZeichnen(); }
+
+  function legende(klimaFehlt) {
+    if (!platz) return;
+    var f = WP.stationen.filter(), l = platz.querySelector('.sk-legende'), q = platz.querySelector('.sk-quelle');
+    var teile = ARTEN.filter(function (a) { return f === 'alle' || f === a[0]; }).map(function (a) { return '<span class="sk-l sk-' + a[0] + '">' + a[1] + '</span>'; });
+    if (klimaAn()) teile.push('<span class="sk-l sk-klima">' + (klimaFehlt ? 'Klimasensoren der Stadt: Liste nicht geladen' : klima ? klima.punkte.length + ' Klimasensoren der Stadt, Werte beim Antippen' : 'Klimasensoren der Stadt') + '</span>');
+    if (l) l.innerHTML = teile.join('');
+    if (q) q.textContent = 'Karte: ' + KACHEL_QUELLE + '.' + (klimaAn() ? ' Klimasensoren: Stadt Mannheim, Klimamessnetz (Datenlizenz Deutschland – Namensnennung 2.0)' +
+      (klima && klima.stand ? ', Liste vom ' + klima.stand.split('-').reverse().join('.') : '') + '.' : '') + ' Wetterwerte an Luftmessstationen: LUBW.';
+  }
+
+  // Jüngster Messwert eines Sensors; zehn Minuten gemerkt, damit wiederholtes Antippen die 30 Abrufe je Stunde nicht verbraucht
+  function klimaHolen(id) {
+    var g = klimaWerte[id];
+    if (g && Date.now() - g.ms < KLIMA_NEU_MS) return Promise.resolve(g.d);
+    if (Date.now() < klimaSperre) { var f = new Error('Abrufgrenze der Stadt'); f.status = 429; f.stadt = true; return Promise.reject(f); }
+    var meldung = WP.privat.meldung;
+    return WP.worker.holen('/stationen/klima?id=' + encodeURIComponent(id)).then(function (j) {
+      var d = (j.data || []).slice().sort(function (a, b) { return Date.parse(b.timestamp) - Date.parse(a.timestamp); })[0] || null;
+      klimaWerte[id] = { ms: Date.now(), d: d };
+      return d;
+    }, function (e) {
+      // 429 ohne Wartezeit kommt von der Stadt (kein Fehlversuch beim Code): Meldung zurücksetzen und fünf Minuten nicht mehr fragen
+      if (e.status === 429 && !(e.daten && e.daten.warteSek)) { WP.privat.meldung = meldung; e.stadt = true; klimaSperre = Date.now() + SPERRE_MS; }
+      throw e;
+    });
+  }
+  function klimaBlatt(pt) {
+    var S = WP.stationen, km = WP.entfernungKm(WP.MANNHEIM, pt);
+    var b = WP.blattAuf('klimasensor', '<div class="st-liste sk-blatt"><div class="st-kachel"><div class="st-kopf"><div><b>Klimasensor der Stadt Mannheim</b>' +
+      '<small>Klimamessnetz · Sensor ' + esc(String(pt.t).slice(-6)) + '</small></div><span class="st-km">' + WP.dez(km, km < 10 ? 1 : 0) + ' km</span></div>' +
+      '<div class="st-werte"><span class="st-lade skeleton"></span></div><div class="st-zeit"></div></div></div>' +
+      '<div class="hinweis">Quelle: Stadt Mannheim, Klimamessnetz (Datenlizenz Deutschland – Namensnennung 2.0). Die Stadt erlaubt 30 Abrufe je Stunde, deshalb kommen die Werte erst beim Antippen.</div>',
+      { titel: 'Klimasensor', untertitel: 'Stadt Mannheim' });
+    var zeigeWerte = function (html, zeit) {
+      if (WP.zustand.blatt !== b) return;
+      b.querySelector('.st-werte').innerHTML = html; b.querySelector('.st-zeit').innerHTML = zeit || '';
+    };
+    var leise = function (text) { zeigeWerte('<span class="st-leise">' + text + '</span>'); };
+    klimaHolen(pt.t).then(function (d) {
+      if (!d) return leise('Der Sensor hat in der letzten Stunde nichts gemeldet.');
+      zeigeWerte(S.wert('Temperatur', S.zahl(d.temperature, 1, '°C')) + S.wert('Feuchte', S.zahl(d.airHumidity, 0, '%')) +
+        S.wert('Luftdruck am Ort', S.zahl(d.atmosphericPressure, 1, 'hPa')) + S.wert('Strahlung', S.zahl(d.irradiation, 0, 'W/m²')) ||
+        '<span class="st-leise">Gerade keine Messwerte</span>', S.zeitHtml(Date.parse(d.timestamp)));
+    }, function (e) {
+      leise(e.status === -1 ? 'Die Werte kommen über den Bildspeicher, der noch nicht eingerichtet ist.' :
+        e.status === 404 ? 'Der Bildspeicher kennt den Abruf für die Sensoren der Stadt noch nicht.' :
+        e.status === 429 && e.stadt ? 'Die Stadt lässt nur 30 Abrufe je Stunde zu. Bitte in ein paar Minuten noch einmal antippen.' :
+        e.status === 429 ? 'Zu viele Abrufe. Bitte später noch einmal versuchen.' :
+        (navigator.onLine === false ? 'Kein Netz.' : 'Kein Netz oder Quelle nicht erreichbar.'));
+    });
+  }
+
+  WP.stationskarte = { zeigen: zeigen, weg: weg, werte: werte, filter: filter };
 })(window);
 
 /* ---- js/karten.js ---- */
