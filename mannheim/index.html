@@ -340,7 +340,7 @@ svg { display:block; }
 /* ---- css/wetter.css ---- */
 /* WetterPro Glas – Reiter „Wetter": Aktuell, Stundenstreifen und Tagesliste als Kacheln auf ruhigem Grund. */
 .pane[data-pane="wetter"] { padding:var(--s3) var(--rand) 0; display:flex; flex-direction:column; gap:var(--s4); }
-.wx-aktuell, .wx-stunden, .wx-tage, .wx-spalten { background:var(--bg-2); border-radius:var(--r-kachel); overflow:hidden; }
+.wx-aktuell, .wx-tage, .wx-spalten { background:var(--bg-2); border-radius:var(--r-kachel); overflow:hidden; }
 
 /* Aktuell */
 .wx-aktuell { display:grid; grid-template-columns:1fr 1fr; }
@@ -367,22 +367,8 @@ svg { display:block; }
 .wx-boe { text-align:right; font-size:var(--fs-footnote); color:var(--label-2); line-height:1.3; }
 .windrose { color:var(--label-2); }
 
-/* Stundenstreifen */
-.wx-stunden { display:flex; }
-.wx-stunde { flex:0 0 33.34%; border-right:1px solid var(--trenner); padding:var(--s2) var(--s3) var(--s3); }
-.wx-stunde:last-child { border-right:0; }
-.wx-h { font-size:var(--fs-footnote); font-weight:500; color:var(--label-2); }
-.wx-stunde .sym { width:60px; height:60px; margin:var(--s2) auto var(--s1); }
-.wx-u { display:flex; justify-content:space-between; align-items:center; font-size:var(--fs-footnote); color:var(--label-2); }
-.wx-u span { display:inline-flex; align-items:center; gap:3px; white-space:nowrap; }
-.wx-u b { color:var(--label); font-size:var(--fs-body); font-weight:500; }
-/* Werte kleben nicht aneinander („0,0mm18°C“, „Luftdruck1031,1hPa“): mindestens 6 px Abstand, wird es zu eng, rutscht der Wert
-   rechtsbündig in die nächste Zeile; so bleibt jede Stundenkarte ein Drittel breit und die dritte wird nicht angeschnitten (P-7969, P-caad, 11.11.2026) */
-.wx-u { flex-wrap:wrap; column-gap:6px; }
-/* Ist die Karte zu schmal für beide Werte, brechen alle Karten der Reihe gemeinsam um statt nur einzelne */
-.wx-stunde { container-type:inline-size; }
-@container (max-width:100px) { .wx-u b { flex-basis:100%; text-align:right; } }
-.wx-u b { margin-left:auto; }
+/* Werte kleben nicht aneinander („Luftdruck1031,1hPa“): mindestens 6 px Abstand, wird es zu eng, rutscht der Wert rechtsbündig
+   in die nächste Zeile (P-7969, P-caad, 11.11.2026) */
 .wx-row { flex-wrap:wrap; column-gap:6px; }
 .wx-row span:last-child { margin-left:auto; }
 
@@ -1455,6 +1441,35 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
 .sk-l::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--sk-farbe); margin-right: 6px; }
 .sk-quelle { padding-top: var(--s3); }
 .sk-blatt { margin-top: var(--s3); }
+
+/* ---------- Verlauf (Reiter Wetter, statt der Stundenspalten) ---------- */
+.wx-verlauf { background: var(--bg-2); border-radius: var(--r-kachel); overflow: hidden; padding-top: var(--s3);
+  --vl-temp: var(--akzent); --vl-sonne: rgba(240,170,0,.78); --vl-regen: rgba(40,120,230,.72); --vl-schnee: #fff; --vl-schnee-rand: rgba(11,27,51,.45);
+  --vl-frost: rgba(60,130,255,.10); --vl-null: rgba(40,100,220,.55); --vl-nacht: rgba(11,35,80,.07); }
+:root[data-theme="dark"] .wx-verlauf { --vl-sonne: rgba(255,205,60,.78); --vl-regen: rgba(90,170,255,.72); --vl-schnee: rgba(255,255,255,.92); --vl-schnee-rand: transparent;
+  --vl-frost: rgba(190,215,255,.13); --vl-null: rgba(210,228,255,.6); --vl-nacht: rgba(0,0,0,.22); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .wx-verlauf { --vl-sonne: rgba(255,205,60,.78); --vl-regen: rgba(90,170,255,.72); --vl-schnee: rgba(255,255,255,.92); --vl-schnee-rand: transparent;
+  --vl-frost: rgba(190,215,255,.13); --vl-null: rgba(210,228,255,.6); --vl-nacht: rgba(0,0,0,.22); } }
+.vl-kopf { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); padding: 0 var(--s4); }
+.vl-kopf b { font-size: var(--fs-subhead); font-weight: 600; } .vl-kopf span { font-size: var(--fs-caption); color: var(--label-2); white-space: nowrap; }
+.wx-verlauf svg { display: block; }
+.vl-nacht { fill: var(--vl-nacht); } .vl-frost { fill: var(--vl-frost); }
+.vl-null { stroke: var(--vl-null); stroke-width: 1.5; } .vl-gitter { stroke: var(--trenner); stroke-width: 1; }
+.vl-achse { font-size: 11px; fill: var(--label-2); font-variant-numeric: tabular-nums; }
+.vl-sonne { fill: var(--vl-sonne); } .vl-regen { fill: var(--vl-regen); } .vl-schnee { fill: var(--vl-schnee); stroke: var(--vl-schnee-rand); stroke-width: 1; }
+.vl-gef { fill: none; stroke: var(--label-2); stroke-width: 1.5; stroke-linecap: round; }
+.vl-temp { fill: none; stroke: var(--vl-temp); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.vl-jetzt-linie { stroke: var(--label); stroke-width: 1.5; }
+.vl-fuehrung { stroke: var(--vl-temp); stroke-width: 1; stroke-dasharray: 3 3; }
+.vl-punkt { fill: var(--vl-temp); stroke: var(--bg-2); stroke-width: 2; }
+.vl-schild { fill: var(--akzent-flaeche, #FFB020); } .vl-wert { font-size: 12px; font-weight: 700; fill: var(--auf-akzent, #1A1200); font-variant-numeric: tabular-nums; }
+.vl-jetzt { font-size: 11px; font-weight: 600; fill: var(--label); }
+.vl-legende { display: flex; flex-wrap: wrap; gap: 2px var(--s3); padding: 0 var(--s4) var(--s3); font-size: 11px; color: var(--label-2); }
+.vl-legende span { white-space: nowrap; }
+.vl-legende i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+.vl-legende .vl-l-temp { background: var(--vl-temp); height: 3.5px; width: 12px; vertical-align: middle; }
+.vl-legende .vl-l-gef { background: var(--label-2); height: 1.5px; width: 12px; vertical-align: middle; }
+.vl-l-sonne { background: var(--vl-sonne); } .vl-l-regen { background: var(--vl-regen); } .vl-l-schnee { background: var(--vl-schnee); box-shadow: 0 0 0 1px var(--label-3); }
 
 </style>
 </head>
@@ -2656,20 +2671,91 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
     '</div>';
   }
 
-  // ---------- Stundenspalten ----------
-  function stundenHtml(d) {
-    // Wie im Original: Spalten zu 01:00, 07:00, 13:00, 19:00 – beginnend mit der laufenden oder nächsten, nie mit einer vergangenen
-    var out = '', n = 0, start = d.jetztIdx;
-    while (start < d.stunden.length - 1 && WP.zeitTeile(d.stunden[start].zeit).stunde % 6 !== 1) start++;
-    for (var i = start; i < d.stunden.length && n < 12; i += 6, n++) {
-      var s = d.stunden[i], t = WP.zeitTeile(s.zeit);
-      out += '<div class="wx-stunde">' +
-        '<div class="wx-h">' + (t ? t.hh : '') + ':00</div>' +
-        sym(s.code, s.istTag) +
-        '<div class="wx-u"><span>' + tropfen() + WP.dez(s.regen) + 'mm</span><b>' + rund(s.temp) + '°C</b></div>' +
-      '</div>';
+  // ---------- Verlauf (seit 07.12.2026 statt der Stundenspalten) ----------
+  // Kleines Meteogramm über 24 Stunden: bis zu 9 Stunden zurück (frühestens ab Mitternacht, früher gibt es keine Daten), der Rest voraus.
+  // Kräftige Linie = Temperatur, dünne Linie = gefühlt, Säulen von unten = Sonne (gelb), Regen (blau), Schnee (weiß),
+  // Nacht dunkler, Bereich unter null Grad heller mit Nullgrad-Linie. Gezeichnet wird in Bildschirm-Pixeln (Schrift bleibt 11 px),
+  // deshalb erst, wenn die Kachel ihre Breite kennt, und neu, wenn sie sich ändert.
+  var VL_STD = 24, VL_ZURUECK = 9, VL_SCHNEE = { 71: 1, 73: 1, 75: 1, 77: 1, 85: 1, 86: 1 };
+  function verlaufSvg(d, B) {
+    // Die laufende Stunde wird beim Zeichnen gesucht (nicht beim Laden gemerkt). Fehlt sie – gespeicherter Stand, dessen Stunden das
+    // Jetzt nicht mehr enthalten –, gibt es keine Jetzt-Linie und keinen Wert, nur den Verlauf des gespeicherten Stands.
+    var jz = WP.jetzt(d), ji = -1, q;
+    for (q = 0; q < d.stunden.length; q++) if (String(d.stunden[q].zeit).slice(0, 13) === jz.datum + 'T' + jz.hh) { ji = q; break; }
+    var hatJetzt = ji >= 0, basis = hatJetzt ? ji : d.jetztIdx;
+    var von = Math.max(0, Math.min(basis - (hatJetzt ? VL_ZURUECK : 0), d.stunden.length - 1 - VL_STD)), st = d.stunden.slice(von, von + VL_STD + 1);
+    if (st.length < VL_STD + 1) return '';
+    var H = 176, L = 10, R = 34, O = 26, U = 24, w = B - L - R, hh = H - O - U, n = VL_STD;
+    var jetzt = hatJetzt ? Math.max(0, Math.min(1, (ji - von + jz.minute / 60) / n)) : 0;
+    var f1 = function (v) { return v.toFixed(1); };
+    var x = function (k) { return L + (k / n) * w; }, xJ = L + jetzt * w, sp = w / n;
+    var alle = [];
+    st.forEach(function (s) { if (s.temp != null) alle.push(s.temp); if (s.gef != null) alle.push(s.gef); });
+    // Wert an der Jetzt-Linie: die Messung aus „Aktuell“, wenn sie höchstens eine Stunde alt ist, sonst der Wert der Kurve an dieser Stelle
+    var tj = null;
+    if (hatJetzt) {
+      var a0 = st[ji - von], a1 = st[ji - von + 1] || a0, frisch = Math.abs(Date.parse(d.aktuell.zeit + ':00Z') - Date.parse(jz.datum + 'T' + jz.hm + ':00Z')) <= 3600000;
+      tj = frisch && d.aktuell.temp != null ? d.aktuell.temp : a0.temp == null ? null : a1.temp == null ? a0.temp : a0.temp + (a1.temp - a0.temp) * jz.minute / 60;
+      if (tj != null) alle.push(tj);
     }
-    return '<div class="wx-stunden scroll">' + out + '</div>';
+    if (!alle.length) return '';
+    var lo = Math.floor(Math.min.apply(null, alle) - 0.5), hi = Math.ceil(Math.max.apply(null, alle) + 0.5);
+    if (hi <= 0 && hi > -3) hi = 1;          // Nullgrad-Grenze in Sicht holen, wenn sie nah ist
+    if (lo >= 0 && lo < 3) lo = -1;
+    var y = function (v) { return O + hh - ((v - lo) / (hi - lo)) * hh; };
+    var kurve = function (feld) {
+      var p = []; st.forEach(function (s, k) { if (s[feld] != null) p.push([x(k), y(s[feld])]); });
+      if (p.length < 2) return '';
+      var dd = 'M' + f1(p[0][0]) + ' ' + f1(p[0][1]);
+      for (var k = 1; k < p.length - 1; k++) dd += ' Q' + f1(p[k][0]) + ' ' + f1(p[k][1]) + ' ' + f1((p[k][0] + p[k + 1][0]) / 2) + ' ' + f1((p[k][1] + p[k + 1][1]) / 2);
+      return dd + ' L' + f1(p[p.length - 1][0]) + ' ' + f1(p[p.length - 1][1]);
+    };
+    var s = '<rect class="vl-flaeche" x="' + L + '" y="' + O + '" width="' + f1(w) + '" height="' + hh + '" fill="none"/>', k;
+    for (k = 0; k < n; k++) if (!st[k].istTag) s += '<rect class="vl-nacht" x="' + f1(x(k)) + '" y="' + O + '" width="' + f1(sp + 0.5) + '" height="' + hh + '"/>';
+    if (lo < 0) {
+      var y0 = Math.max(O, y(0));
+      s += '<rect class="vl-frost" x="' + L + '" y="' + f1(y0) + '" width="' + f1(w) + '" height="' + f1(O + hh - y0) + '"/>';
+      if (hi > 0) s += '<line class="vl-null" x1="' + L + '" x2="' + f1(L + w) + '" y1="' + f1(y0) + '" y2="' + f1(y0) + '"/>';
+    }
+    var schritt = hi - lo <= 5 ? 1 : hi - lo <= 12 ? 2 : 5;
+    for (var v = Math.ceil(lo / schritt) * schritt; v <= hi; v += schritt) {
+      if (!(v === 0 && lo < 0 && hi > 0)) s += '<line class="vl-gitter" x1="' + L + '" x2="' + f1(L + w) + '" y1="' + f1(y(v)) + '" y2="' + f1(y(v)) + '"/>';
+      s += '<text class="vl-achse' + (v === 0 ? ' vl-achse-null' : '') + '" x="' + f1(L + w + 6) + '" y="' + f1(y(v) + 4) + '">' + v + '°</text>';
+    }
+    // Säulen von unten: Sonne nach Minuten der Stunde, Niederschlag nach Menge (höchste Säule = halbe Höhe, mindestens auf 1 mm bezogen).
+    // Open-Meteo gibt beides als Summe der VORANGEHENDEN Stunde: der Wert zu 10:00 gehört in die Spalte 09–10 Uhr.
+    var rmax = 1; for (k = 1; k <= n; k++) rmax = Math.max(rmax, st[k].regen || 0);
+    var saeule = function (kl, kk, anteil) { var h = Math.max(2, anteil * hh * 0.5); return '<rect class="' + kl + '" x="' + f1(x(kk - 1) + 1) + '" y="' + f1(O + hh - h) + '" width="' + f1(sp - 2) + '" height="' + f1(h) + '" rx="2"/>'; };
+    for (k = 1; k <= n; k++) if (st[k].sonne > 0) s += saeule('vl-sonne', k, Math.min(1, st[k].sonne / 60));
+    for (k = 1; k <= n; k++) if (st[k].regen > 0) s += saeule(VL_SCHNEE[st[k].code] ? 'vl-schnee' : 'vl-regen', k, st[k].regen / rmax);
+    for (k = 0; k <= n; k++) { var zt = WP.zeitTeile(st[k].zeit); if (zt && zt.stunde % 3 === 0 && (!hatJetzt || Math.abs(x(k) - xJ) > 20)) s += '<text class="vl-achse" text-anchor="middle" x="' + f1(x(k)) + '" y="' + (H - 7) + '">' + zt.stunde + '</text>'; }
+    s += '<path class="vl-gef" d="' + kurve('gef') + '"/><path class="vl-temp" d="' + kurve('temp') + '"/>';
+    if (hatJetzt) s += '<line class="vl-jetzt-linie" x1="' + f1(xJ) + '" x2="' + f1(xJ) + '" y1="' + (O - 4) + '" y2="' + (O + hh) + '"/>';
+    var wert = '';
+    if (tj != null) {
+      var yj = y(tj), ys = Math.max(2, yj - 21);
+      wert = WP.dez(tj, 1) + '°';
+      s += '<line class="vl-fuehrung" x1="' + L + '" x2="' + f1(xJ) + '" y1="' + f1(yj) + '" y2="' + f1(yj) + '"/><circle class="vl-punkt" cx="' + f1(xJ) + '" cy="' + f1(yj) + '" r="4.5"/>' +
+        '<rect class="vl-schild" x="' + L + '" y="' + f1(ys) + '" width="52" height="18" rx="9"/><text class="vl-wert" text-anchor="middle" x="' + (L + 26) + '" y="' + f1(ys + 13) + '">' + wert + '</text>';
+    }
+    if (hatJetzt) s += '<text class="vl-jetzt" text-anchor="middle" x="' + f1(Math.max(L + 14, Math.min(L + w - 14, xJ))) + '" y="' + (H - 7) + '">Jetzt</text>';
+    var temps = st.slice(hatJetzt ? ji - von : 0).map(function (q) { return q.temp; }).filter(function (q) { return q != null; });
+    var text = 'Temperaturverlauf' + (wert ? ': jetzt ' + wert.replace('°', ' Grad') : '') + (temps.length > 1 ? ', in den nächsten ' + (temps.length - 1) + ' Stunden zwischen ' + rund(Math.min.apply(null, temps)) + ' und ' + rund(Math.max.apply(null, temps)) + ' Grad' : '');
+    var zurueck = hatJetzt ? ji - von : 0, z0 = WP.zeitTeile(st[0].zeit), da = function (kl) { return s.indexOf('class="' + kl + '"') >= 0; };
+    var leg = '<span><i class="vl-l-temp"></i>Temperatur</span><span><i class="vl-l-gef"></i>gefühlt</span>' + (da('vl-sonne') ? '<span><i class="vl-l-sonne"></i>Sonne</span>' : '') +
+      (da('vl-regen') ? '<span><i class="vl-l-regen"></i>Regen</span>' : '') + (da('vl-schnee') ? '<span><i class="vl-l-schnee"></i>Schnee</span>' : '');
+    return '<div class="vl-kopf"><b>Verlauf</b><span>' + (hatJetzt ? (zurueck ? zurueck + ' Std. zurück · ' : '') + (n - zurueck) + ' Std. voraus' : 'Gespeicherter Stand' + (z0 ? ' ab ' + z0.dt + ' ' + z0.hh + ' Uhr' : '')) + '</span></div>' +
+      '<svg viewBox="0 0 ' + B + ' ' + H + '" width="' + B + '" height="' + H + '" role="img" aria-label="' + esc(text) + '" data-von="' + esc(st[0].zeit) + '" data-bis="' + esc(st[n].zeit) + '" data-jetzt="' + (hatJetzt ? jetzt.toFixed(4) : '') + '">' + s + '</svg>' +
+      '<div class="vl-legende">' + leg + '</div>';
+  }
+  var vlWaechter = null;
+  function verlaufEinbauen(el, d) {
+    if (vlWaechter) { vlWaechter.disconnect(); vlWaechter = null; }
+    if (!el) return;
+    var breite = 0, zeichne = function () { var b = Math.round(el.clientWidth); if (b < 200 || b === breite) return; breite = b; el.innerHTML = verlaufSvg(d, b); el.hidden = !el.innerHTML; };
+    zeichne();
+    if (!global.ResizeObserver && !el.innerHTML) el.hidden = true;   // alter Browser und noch keine Breite: keine leere Kachel
+    if (global.ResizeObserver) { vlWaechter = new ResizeObserver(zeichne); vlWaechter.observe(el); }
   }
 
   // ---------- Tagesliste ----------
@@ -2830,7 +2916,8 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
   // ---------- Modul ----------
   WP.module.wetter = {
     zeichnen: function (pane, daten) {
-      pane.innerHTML = aktuellHtml(daten) + '<div id="wetter-liebling"></div>' + stundenHtml(daten) + tageHtml(daten);
+      pane.innerHTML = aktuellHtml(daten) + '<div id="wetter-liebling"></div>' + '<div class="wx-verlauf"></div>' + tageHtml(daten);
+      verlaufEinbauen(pane.querySelector('.wx-verlauf'), daten);
       pane.querySelectorAll('.wx-mond[data-mond]').forEach(function (m) {
         m.addEventListener('click', function (ev) { ev.stopPropagation(); WP.mondBlatt(daten, +m.dataset.mond); });
       });
