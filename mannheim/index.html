@@ -1387,6 +1387,14 @@ a.eintrag > span { color: var(--akzent); }
 .li-band { display: block; width: 100%; padding: 0; text-align: left; border-radius: var(--r-kachel); transition: opacity var(--dauer) var(--ease), transform var(--dauer) var(--ease); }
 button.li-band:active { opacity: .6; transform: scale(.98); }
 .li-skeleton { height: 150px; }
+/* Mehrere Lieblingskameras: nebeneinander, seitlich rollen mit Einrasten; Punkte oben in der Mitte zeigen die Stelle */
+#wetter-liebling { position: relative; }
+.li-reihe { display: flex; gap: var(--s3); overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; border-radius: var(--r-kachel); }
+.li-reihe::-webkit-scrollbar { display: none; }
+.li-reihe .li-band { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; }
+.li-punkte { position: absolute; top: var(--s2); left: 50%; transform: translateX(-50%); display: flex; gap: 6px; padding: 5px 8px; border-radius: 999px; background: rgba(0,0,0,.5); pointer-events: none; }
+.li-punkte i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.45); }
+.li-punkte i.an { background: #fff; }
 .li-band .li-rahmen { aspect-ratio: auto; height: 150px; }
 .li-rahmen.is-laden img { opacity: 0; }
 .li-rahmen img { transition: opacity var(--dauer) var(--ease); }
@@ -2300,8 +2308,8 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
   // Lieblingskamera (js/lieblingskamera.js): ohne Bildspeicher nicht tippbar
   function lieblingEintrag() {
     if (!WP.lieblingText) return '';
-    if (WP.worker && WP.worker.adresse()) return e('Lieblingskamera', WP.lieblingText(), 'liebling');
-    return '<div class="eintrag" aria-disabled="true"><div>Lieblingskamera</div><span>' + WP.lieblingText() + '</span></div>';
+    if (WP.worker && WP.worker.adresse()) return e('Lieblingskameras', WP.lieblingText(), 'liebling');
+    return '<div class="eintrag" aria-disabled="true"><div>Lieblingskameras</div><span>' + WP.lieblingText() + '</span></div>';
   }
   function einstellungenBlatt() {
     var daten = WP.zustand.daten;
@@ -2366,18 +2374,20 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
   // ---------- Ziehen zum Aktualisieren (wie im Original: Pfeil, „Zum Aktualisieren loslassen…", letztes Update) ----------
   function ziehenEinrichten() {
     var feld = document.getElementById('ziehen'), text = feld.querySelector('.ziehen-text'), datum = feld.querySelector('.ziehen-datum');
-    var y0 = null, hoehe = 0, aktiv = false, SCHWELLE = 80;
+    var y0 = null, x0 = 0, entschieden = false, hoehe = 0, aktiv = false, SCHWELLE = 80;
     function updateText() {
       var d = WP.zustand.daten;
       datum.textContent = d ? 'Letztes Update: ' + new Date(d.stand).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
     }
     document.addEventListener('touchstart', function (ev) {
       aktiv = WP.zustand.reiter === 'wetter' && !WP.zustand.blatt && window.scrollY <= 0 && !!WP.zustand.daten;
-      y0 = aktiv ? ev.touches[0].clientY : null;
+      y0 = aktiv ? ev.touches[0].clientY : null; x0 = aktiv ? ev.touches[0].clientX : 0; entschieden = false;
     }, { passive: true });
     document.addEventListener('touchmove', function (ev) {
       if (!aktiv || y0 == null) return;
       var dy = ev.touches[0].clientY - y0;
+      // Die erste Bewegung entscheidet: läuft sie mehr seitwärts als nach unten, ist es ein Seitwisch (Lieblingskameras) und kein Herunterziehen
+      if (!entschieden) { entschieden = true; if (Math.abs(ev.touches[0].clientX - x0) > Math.abs(dy)) { aktiv = false; y0 = null; return; } }
       if (dy <= 0) { hoehe = 0; feld.style.height = '0px'; return; }
       if (ev.cancelable) ev.preventDefault();
       hoehe = Math.min(140, dy * 0.6);
@@ -5472,6 +5482,7 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
   function kameras(ort) {
     if (!kameraListe || !WP.worker || !WP.worker.adresse()) return [];
     var lieb = WP.merk('lieblingskamera');
+    if (Array.isArray(lieb)) lieb = lieb.filter(function (x) { return typeof x === 'string' && x; })[0];   // mehrere Lieblingskameras: die erste zählt
     return kameraListe.filter(function (k) { return (k.live || k.archiv) && isFinite(k.lat) && isFinite(k.lon) && WP.entfernungKm(ort, k) <= UMKREIS_KM; })
       .map(function (k) { return { k: k, d: k.id === lieb ? -1 : WP.entfernungKm(ort, k) }; })
       .sort(function (x, y) { return x.d - y.d; }).slice(0, HOECHSTENS)
@@ -6803,16 +6814,22 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
 })(window);
 
 /* ---- js/lieblingskamera.js ---- */
-/* WetterPro Mannheim – Lieblingskamera: ein Kamerabild als Band im Reiter „Wetter“, gewählt unter Einstellungen → Lieblingskamera.
-   Liste, Alter und Detail kommen vom Webcam-Modul (WP.webcams); gemerkt wird nur die Kennung unter „lieblingskamera“.
-   Ist die Kamera nicht (mehr) in der Liste, z. B. weil Privat aus ist, bleibt das Band weg und die Wahl gespeichert. */
+/* WetterPro Mannheim – Lieblingskameras: Kamerabilder als Band im Reiter „Wetter“, gewählt unter Einstellungen → Lieblingskameras.
+   Mehrere Kameras stehen nebeneinander und lassen sich seitlich durchwischen (Rollen mit Einrasten, Punkte zeigen die Stelle).
+   Liste, Alter und Detail kommen vom Webcam-Modul (WP.webcams); gemerkt werden nur die Kennungen unter „lieblingskamera“,
+   in der Reihenfolge der Wahl (bis 07.12.2026 eine einzelne Kennung als Text – gilt weiter).
+   Ist eine Kamera nicht (mehr) in der Liste, z. B. weil Privat aus ist, fehlt ihr Band und die Wahl bleibt gespeichert. */
 (function (global) {
   'use strict';
   var WP = global.WP = global.WP || {};
   var esc = function (s) { return WP.esc(s); };
   var kennt = null;   // zuletzt geladene Liste (für den Namen in den Einstellungen)
 
-  function wahl() { var id = WP.merk('lieblingskamera'); return typeof id === 'string' && id ? id : ''; }
+  function wahl() {
+    var v = WP.merk('lieblingskamera');
+    if (typeof v === 'string') return v ? [v] : [];
+    return Array.isArray(v) ? v.filter(function (x, i) { return typeof x === 'string' && x && v.indexOf(x) === i; }) : [];
+  }
   function speicher() { return !!(WP.worker && WP.worker.adresse()); }
   function finde(d, id) { return d.kameras.filter(function (k) { return k.id === id; })[0] || null; }
 
@@ -6825,30 +6842,57 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
       '<span class="wc-band"><i class="ampel ' + (a ? a.ampel : 'grau') + '"></i><span class="wc-alter">' + (a ? esc(a.text) : 'Live') + '</span></span></span>' +
       (k.privat ? '<span class="wc-schloss" title="Privat">' + WP.icons.schloss + '</span>' : '') + '</span></button>';
   }
-  var nr = 0;
+  var nr = 0, stelle = '';   // stelle: Kennung der zuletzt sichtbaren Kamera, damit Auffrischen nicht zur ersten zurückspringt
+  function sichtbarNr(reihe) { return reihe.clientWidth ? Math.round(reihe.scrollLeft / reihe.clientWidth) : 0; }
+  function punkte(ziel, reihe) {
+    var i = sichtbarNr(reihe), b = reihe.querySelectorAll('.li-band');
+    if (!reihe.clientWidth) return;   // Reiter verborgen: Stelle und Punkte nicht anfassen
+    if (b[i]) stelle = b[i].dataset.liebling;
+    ziel.querySelectorAll('.li-punkte i').forEach(function (p, n) { p.classList.toggle('an', n === i); });
+  }
+  // Zur gemerkten Kamera rollen (nach einem Neubau, auch wenn er bei verborgenem Reiter geschah) und die Punkte setzen
+  function zurStelle(ziel, reihe) {
+    if (!reihe.clientWidth) return;
+    var b = reihe.querySelectorAll('.li-band'), wo = [].map.call(b, function (x) { return x.dataset.liebling; }).indexOf(stelle);
+    if (wo >= 0 && wo !== sichtbarNr(reihe)) reihe.scrollLeft = b[wo].offsetLeft - reihe.offsetLeft;
+    punkte(ziel, reihe);
+  }
   function fuellen() {
     var ziel = document.getElementById('wetter-liebling');
     if (!ziel) return;
-    var id = wahl(), meinNr = ++nr;
-    if (!id || !speicher()) { ziel.innerHTML = ''; return; }
+    var ids = wahl(), meinNr = ++nr;
+    if (!ids.length || !speicher()) { ziel.innerHTML = ''; return; }
     // Bis die Liste da ist, steht ein Rahmen in der Höhe des Bandes, damit nichts springt
     if (!ziel.firstChild) ziel.innerHTML = '<div class="li-band li-skeleton skeleton" aria-hidden="true"></div>';
     WP.webcams.laden().then(function (d) {
       kennt = d;
       if (meinNr !== nr || ziel !== document.getElementById('wetter-liebling')) return;
-      var k = finde(d, id);
-      if (!k) { ziel.innerHTML = ''; return; }
-      var alt = ziel.querySelector('[data-liebling]');
-      if (alt && alt.dataset.liebling === id) {   // schon da: nur Alter und Ampel auffrischen
-        var a = WP.webcams.alter(k, d.status);
-        if (a) { alt.querySelector('.wc-alter').textContent = a.text; alt.querySelector('.ampel').className = 'ampel ' + a.ampel; }
+      var ks = ids.map(function (id) { return finde(d, id); }).filter(Boolean);
+      if (!ks.length) { ziel.innerHTML = ''; return; }
+      var da = [].map.call(ziel.querySelectorAll('[data-liebling]'), function (b) { return b.dataset.liebling; }).join('|');
+      if (da === ks.map(function (k) { return k.id; }).join('|')) {   // schon da: nur Alter und Ampel auffrischen
+        ks.forEach(function (k, i) {
+          var a = WP.webcams.alter(k, d.status), alt = ziel.querySelectorAll('[data-liebling]')[i];
+          if (a) { alt.querySelector('.wc-alter').textContent = a.text; alt.querySelector('.ampel').className = 'ampel ' + a.ampel; }
+        });
+        if (ks.length > 1) zurStelle(ziel, ziel.querySelector('.li-reihe'));
         return;
       }
-      ziel.innerHTML = bandHtml(k, d.status);
-      var b = ziel.querySelector('.li-band'), rahmen = b.querySelector('.li-rahmen'), img = b.querySelector('img');
-      b.addEventListener('click', function () { WP.webcams.oeffnen(k); });
-      img.addEventListener('load', function () { rahmen.classList.remove('is-laden'); if (!WP.webcams.alter(k, d.status)) { b.querySelector('.wc-alter').textContent = 'Live'; b.querySelector('.ampel').className = 'ampel gruen'; } });
-      img.addEventListener('error', function () { img.remove(); rahmen.classList.remove('is-laden'); rahmen.classList.add('ohne-bild'); });
+      ziel.innerHTML = '<div class="li-reihe"' + (ks.length > 1 ? ' role="group" aria-label="Lieblingskameras, seitlich wischen"' : '') + '>' +
+        ks.map(function (k) { return bandHtml(k, d.status); }).join('') + '</div>' +
+        (ks.length > 1 ? '<div class="li-punkte" aria-hidden="true">' + ks.map(function () { return '<i></i>'; }).join('') + '</div>' : '');
+      var reihe = ziel.querySelector('.li-reihe');
+      [].forEach.call(reihe.querySelectorAll('.li-band'), function (b, i) {
+        var k = ks[i], rahmen = b.querySelector('.li-rahmen'), img = b.querySelector('img');
+        b.addEventListener('click', function () { WP.webcams.oeffnen(k); });
+        img.addEventListener('load', function () { rahmen.classList.remove('is-laden'); if (!WP.webcams.alter(k, d.status)) { b.querySelector('.wc-alter').textContent = 'Live'; b.querySelector('.ampel').className = 'ampel gruen'; } });
+        img.addEventListener('error', function () { img.remove(); rahmen.classList.remove('is-laden'); rahmen.classList.add('ohne-bild'); });
+      });
+      if (ks.length > 1) {
+        var wo = ks.map(function (k) { return k.id; }).indexOf(stelle);
+        zurStelle(ziel, reihe);
+        reihe.addEventListener('scroll', function () { punkte(ziel, reihe); }, { passive: true });
+      }
     }, function () { if (meinNr === nr && ziel.querySelector('.li-skeleton')) ziel.innerHTML = ''; });
   }
   WP.bei('daten', function () { if (WP.zustand.reiter === 'wetter') fuellen(); });
@@ -6861,14 +6905,15 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
   // Text rechts im Eintrag: Name der gewählten Kamera, „Keine“ oder (ohne Bildspeicher) „Bildspeicher fehlt“
   WP.lieblingText = function () {
     if (!speicher()) return 'Bildspeicher fehlt';
-    var id = wahl();
-    if (!id) return 'Keine';
-    var k = kennt && finde(kennt, id);
+    var ids = wahl();
+    if (!ids.length) return 'Keine';
+    if (ids.length > 1) return ids.length + ' Kameras';
+    var k = kennt && finde(kennt, ids[0]);
     return k ? esc(k.kurz || k.name) : (kennt ? 'Nicht verfügbar' : '…');
   };
   // Name nachtragen, sobald die Liste da ist (die Einstellungen können schon offen sein)
   WP.lieblingNamen = function () {
-    if (!speicher() || !wahl()) return;
+    if (!speicher() || !wahl().length) return;
     WP.webcams.laden().then(function (d) {
       kennt = d;
       var s = document.querySelector('#blatt-einstellungen [data-einst=liebling] > span');
@@ -6876,25 +6921,33 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
     }, function () { });
   };
   WP.lieblingBlatt = function (o) {
-    var b = WP.blattAuf('liebling', '<div class="laden">Kameras werden geladen …</div>', { titel: 'Lieblingskamera', zurueck: o.zurueck });
+    var b = WP.blattAuf('liebling', '<div class="laden">Kameras werden geladen …</div>', { titel: 'Lieblingskameras', zurueck: o.zurueck });
     WP.webcams.laden().then(function (d) {
       kennt = d;
       if (WP.zustand.blatt !== b) return;
-      var id = wahl();
-      var zeile = function (kid, name, klein, schloss) {
-        return '<div class="eintrag" data-kam="' + esc(kid) + '" role="button" tabindex="0">' + WP.icons.haken.replace('class="ic"', 'class="ic' + (kid === id ? '' : ' leer') + '"') +
+      var zeile = function (kid, name, klein, schloss, an) {
+        return '<div class="eintrag" data-kam="' + esc(kid) + '" role="checkbox" aria-checked="' + an + '" tabindex="0">' + WP.icons.haken.replace('class="ic"', 'class="ic' + (an ? '' : ' leer') + '"') +
           '<div>' + esc(name) + (klein ? '<small>' + esc(klein) + '</small>' : '') + '</div>' + (schloss ? '<span title="Privat">' + WP.icons.schloss + '</span>' : '') + '</div>';
       };
-      var html = '<div class="zeile-liste wahl">' + zeile('', 'Keine', 'Kein Kamerabild im Reiter Wetter', false) +
-        d.kameras.map(function (k) { return zeile(k.id, k.name, k.quelle, k.privat); }).join('') + '</div>' +
-        '<div class="hinweis">Die gewählte Kamera erscheint als Band im Reiter Wetter. Tippen auf das Band öffnet die Kamera mit Film, Tag und Rückblick.' +
-        (id && !finde(d, id) ? ' Die bisher gewählte Kamera ist gerade nicht in der Liste (z. B. Privat aus); die Wahl bleibt gespeichert.' : '') + '</div>';
-      b.querySelector('.inhalt').innerHTML = html;
-      b.querySelectorAll('[data-kam]').forEach(function (z) {
-        var los = function () { WP.merk('lieblingskamera', z.dataset.kam); WP.blattZu(); WP.zeige('wetter'); };
-        z.addEventListener('click', los);
-        z.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); los(); } });
-      });
+      var zeichne = function () {
+        var ids = wahl(), fehlt = ids.some(function (id) { return !finde(d, id); });
+        b.querySelector('.inhalt').innerHTML = '<div class="zeile-liste wahl">' + zeile('', 'Keine', 'Kein Kamerabild im Reiter Wetter', false, !ids.length) +
+          d.kameras.map(function (k) { return zeile(k.id, k.name, k.quelle, k.privat, ids.indexOf(k.id) >= 0); }).join('') + '</div>' +
+          '<div class="hinweis">Die gewählten Kameras erscheinen als Band im Reiter Wetter, in der Reihenfolge der Wahl. Bei mehreren Kameras wechselst du mit Wischen nach links und rechts. Tippen auf das Band öffnet die Kamera mit Film, Tag und Rückblick.' +
+          (fehlt ? ' Eine bisher gewählte Kamera ist gerade nicht in der Liste (z. B. Privat aus); die Wahl bleibt gespeichert.' : '') + '</div>';
+        b.querySelectorAll('[data-kam]').forEach(function (z) {
+          var los = function () {
+            var jetzt = wahl(), kid = z.dataset.kam, i = jetzt.indexOf(kid);
+            if (!kid) jetzt = []; else if (i >= 0) jetzt.splice(i, 1); else jetzt.push(kid);
+            WP.merk('lieblingskamera', jetzt);
+            zeichne(); fuellen();
+            var neu = b.querySelector('[data-kam="' + (global.CSS && CSS.escape ? CSS.escape(kid) : kid) + '"]'); if (neu) neu.focus({ preventScroll: true });
+          };
+          z.addEventListener('click', los);
+          z.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); los(); } });
+        });
+      };
+      zeichne();
     }, function () {
       if (WP.zustand.blatt === b) b.querySelector('.inhalt').innerHTML = '<div class="fehler">Die Kameras konnten nicht geladen werden. Bitte später noch einmal versuchen.</div>';
     });
