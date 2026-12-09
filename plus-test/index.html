@@ -4912,7 +4912,7 @@ body:has(#snapshot-hinweis:not([hidden])) .pane[data-pane="radsat"].wk {
     var nx = lons.length, ny = lats.length, zeiten = liste[0].hourly.time, nt = zeiten.length;
     var namen = { temp: 'temperature_2m', regen: 'precipitation', code: 'weather_code', tag: 'is_day', wind: 'wind_speed_10m', dir: 'wind_direction_10m', wolken: 'cloud_cover', druck: 'pressure_msl', sonne: 'sunshine_duration' };
     var felder = {}, k;
-    for (k in namen) felder[k] = new Float32Array(nx * ny * nt);
+    for (k in namen) felder[k] = new Float32Array(nx * ny * nt).fill(NaN);   // Punkte, die in der Antwort fehlen, sind Lücken (NaN), nicht 0
     for (var p = 0; p < liste.length && p < nx * ny; p++) {
       var h = liste[p].hourly;
       for (k in namen) {

@@ -376,8 +376,12 @@ svg { display:block; }
 /* Spalten: Tag, Symbol, Temperatur, Sonne/Regen, Luft, Mond, Wind. Luft 50 px, weil „Schlecht“ 50 px braucht (gemessen 10.11.2026);
    in schmalen Karten fallen erst der Mond (bleibt im Tagesdetail), dann die Luft weg – sonst überlappen „12,5mm“, „Mäßig“ und Mond */
 .wx-tage { container-type:inline-size; }
-.wx-tag { display:grid; grid-template-columns:48px 42px 52px minmax(0,1fr) 50px 34px 58px; align-items:center; padding:var(--s2) var(--s2) var(--s2) var(--s3); font-size:var(--fs-subhead); cursor:pointer; min-height:var(--tap); }
+.wx-tag { display:grid; grid-template-columns:48px 42px 52px minmax(0,1fr) 50px 44px 58px; align-items:center; padding:var(--s2) var(--s2) var(--s2) var(--s3); font-size:var(--fs-subhead); cursor:pointer; min-height:var(--tap); }
 .wx-tag + .wx-tag { border-top:1px solid var(--trenner); }
+/* Spaltenköpfe über der Tagesliste, gleiche Spalten wie die Zeilen (Vorschlag 5, Durchsicht 09.12.2026) */
+.wx-tage-kopf { display:grid; grid-template-columns:48px 42px 52px minmax(0,1fr) 50px 44px 58px; padding:var(--s2) var(--s2) 2px var(--s3); font-size:var(--fs-caption); line-height:1.2; color:var(--label-2); }
+.wx-k-temp { grid-column:3; } .wx-k-luft { grid-column:5; text-align:center; } .wx-k-mond { grid-column:6; text-align:center; } .wx-k-wind { grid-column:-2; text-align:right; }
+.wx-tage-kopf + .wx-tag { border-top:1px solid var(--trenner); }
 .wx-d { font-size:var(--fs-body); font-weight:500; line-height:1.15; }
 .wx-heute .wx-d { font-weight:700; }
 .wx-d span { display:block; color:var(--label-2); font-size:var(--fs-footnote); font-weight:400; }
@@ -421,18 +425,23 @@ svg { display:block; }
 .wx-sz > .sym { width:44px; height:44px; }
 .wx-sz-temp { font-size:var(--fs-body); font-weight:600; }
 
-.wx-mond { display:grid; justify-items:center; gap:0; font-size:var(--fs-caption); color:var(--label-2); line-height:1.1; cursor:pointer; }
+.wx-mond { display:grid; justify-items:center; align-content:center; gap:0; font-size:var(--fs-caption); color:var(--label-2); line-height:1.1; cursor:pointer; }
+.wx-tag .wx-mond { min-height:var(--tap); }   /* Spalte 44 px breit: Tippfläche mindestens 44 × 44 (Durchsicht 09.12.2026, Fund 13) */
 .wx-mond .sym { width:38px; height:38px; }
 .wx-luft { display:grid; justify-items:center; gap:2px; font-size:var(--fs-caption); color:var(--label-2); line-height:1.1; }
 .wx-luft .sym { width:30px; height:30px; }
 .wx-luft span { text-align:center; }
 .wx-tag .wx-mond .sym { width:32px; height:32px; }
-@container (max-width:369px) { .wx-tag { grid-template-columns:48px 42px 52px minmax(0,1fr) 50px 58px; } .wx-tag .wx-mond { display:none; } }
-@container (max-width:340px) { .wx-tag { grid-template-columns:48px 42px 52px minmax(0,1fr) 58px; } .wx-tag .wx-luft { display:none; } }
+@container (max-width:369px) { .wx-tag, .wx-tage-kopf { grid-template-columns:48px 42px 52px minmax(0,1fr) 50px 58px; } .wx-tag .wx-mond, .wx-k-mond { display:none; } }
+@container (max-width:340px) { .wx-tag, .wx-tage-kopf { grid-template-columns:48px 42px 52px minmax(0,1fr) 58px; } .wx-tag .wx-luft, .wx-k-luft { display:none; } }
 
 .wx-sp-mond { display:flex; align-items:center; gap:var(--s1); }
 .wx-sp-mond .sym { width:22px; height:22px; margin:-3px; }
 .wx-sp-mond span { color:var(--label); }
+
+/* Nur für VoiceOver: unsichtbar, aber vorgelesen (Durchsicht 09.12.2026, Fund 8) */
+.wx-sz, .wx-sp { position:relative; }
+.nur-vorlesen { position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0; }
 
 /* ---- ../gemeinsam/meteogramm.css ---- */
 /* ===========================================================================
@@ -910,6 +919,9 @@ svg { display:block; }
 .g-mg .mg-svg .mg-nacht { fill: var(--fuellung); }
 .g-mg .mg-svg .mg-mark, .g-mg .mg-svg .mg-sonne, .g-mg .mg-svg .mg-tagesinfo { font-size: 11px; }   /* nichts unter 11 px */
 .g-mg .mg-foot { padding-bottom: var(--s4); font-size: var(--fs-caption); }
+/* Wertschilder an der Achse: Ring in der Farbe der Zeile, Zahl in Textfarbe – die hellen Zeilenfarben hatten auf Weiß nur
+   2,2–2,5 : 1 Kontrast (Durchsicht 09.12.2026, Fund 9). Der Baustein setzt die Farbe inline; der Ring folgt ihr weiter. */
+.g-mg .mg-ax-wert { -webkit-text-fill-color: var(--label); }
 
 /* ---- ../gemeinsam/leaflet.css ---- */
 .leaflet-image-layer,.leaflet-layer,.leaflet-marker-icon,.leaflet-marker-shadow,.leaflet-pane,.leaflet-pane>canvas,.leaflet-pane>svg,.leaflet-tile,.leaflet-tile-container,.leaflet-zoom-box{position:absolute;left:0;top:0}.leaflet-container{overflow:hidden}.leaflet-marker-icon,.leaflet-marker-shadow,.leaflet-tile{-webkit-user-select:none;-moz-user-select:none;user-select:none;-webkit-user-drag:none}.leaflet-tile::selection{background:0 0}.leaflet-safari .leaflet-tile{image-rendering:-webkit-optimize-contrast}.leaflet-safari .leaflet-tile-container{width:1600px;height:1600px;-webkit-transform-origin:0 0}.leaflet-marker-icon,.leaflet-marker-shadow{display:block}.leaflet-container .leaflet-overlay-pane svg{max-width:none!important;max-height:none!important}.leaflet-container .leaflet-marker-pane img,.leaflet-container .leaflet-shadow-pane img,.leaflet-container .leaflet-tile,.leaflet-container .leaflet-tile-pane img,.leaflet-container img.leaflet-image-layer{max-width:none!important;max-height:none!important;width:auto;padding:0}.leaflet-container img.leaflet-tile{mix-blend-mode:plus-lighter}.leaflet-container.leaflet-touch-zoom{-ms-touch-action:pan-x pan-y;touch-action:pan-x pan-y}.leaflet-container.leaflet-touch-drag{-ms-touch-action:pinch-zoom;touch-action:none;touch-action:pinch-zoom}.leaflet-container.leaflet-touch-drag.leaflet-touch-zoom{-ms-touch-action:none;touch-action:none}.leaflet-container{-webkit-tap-highlight-color:transparent}.leaflet-container a{-webkit-tap-highlight-color:rgba(51,181,229,.4)}.leaflet-tile{filter:inherit;visibility:hidden}.leaflet-tile-loaded{visibility:inherit}.leaflet-zoom-box{width:0;height:0;-moz-box-sizing:border-box;box-sizing:border-box;z-index:800}.leaflet-overlay-pane svg{-moz-user-select:none}.leaflet-pane{z-index:400}.leaflet-tile-pane{z-index:200}.leaflet-overlay-pane{z-index:400}.leaflet-shadow-pane{z-index:500}.leaflet-marker-pane{z-index:600}.leaflet-tooltip-pane{z-index:650}.leaflet-popup-pane{z-index:700}.leaflet-map-pane canvas{z-index:100}.leaflet-map-pane svg{z-index:200}.leaflet-vml-shape{width:1px;height:1px}.lvml{behavior:url(#default#VML);display:inline-block;position:absolute}.leaflet-control{position:relative;z-index:800;pointer-events:visiblePainted;pointer-events:auto}.leaflet-bottom,.leaflet-top{position:absolute;z-index:1000;pointer-events:none}.leaflet-top{top:0}.leaflet-right{right:0}.leaflet-bottom{bottom:0}.leaflet-left{left:0}.leaflet-control{float:left;clear:both}.leaflet-right .leaflet-control{float:right}.leaflet-top .leaflet-control{margin-top:10px}.leaflet-bottom .leaflet-control{margin-bottom:10px}.leaflet-left .leaflet-control{margin-left:10px}.leaflet-right .leaflet-control{margin-right:10px}.leaflet-fade-anim .leaflet-popup{opacity:0;-webkit-transition:opacity .2s linear;-moz-transition:opacity .2s linear;transition:opacity .2s linear}.leaflet-fade-anim .leaflet-map-pane .leaflet-popup{opacity:1}.leaflet-zoom-animated{-webkit-transform-origin:0 0;-ms-transform-origin:0 0;transform-origin:0 0}svg.leaflet-zoom-animated{will-change:transform}.leaflet-zoom-anim .leaflet-zoom-animated{-webkit-transition:-webkit-transform .25s cubic-bezier(0,0,.25,1);-moz-transition:-moz-transform .25s cubic-bezier(0,0,.25,1);transition:transform .25s cubic-bezier(0,0,.25,1)}.leaflet-pan-anim .leaflet-tile,.leaflet-zoom-anim .leaflet-tile{-webkit-transition:none;-moz-transition:none;transition:none}.leaflet-zoom-anim .leaflet-zoom-hide{visibility:hidden}.leaflet-interactive{cursor:pointer}.leaflet-grab{cursor:-webkit-grab;cursor:-moz-grab;cursor:grab}.leaflet-crosshair,.leaflet-crosshair .leaflet-interactive{cursor:crosshair}.leaflet-control,.leaflet-popup-pane{cursor:auto}.leaflet-dragging .leaflet-grab,.leaflet-dragging .leaflet-grab .leaflet-interactive,.leaflet-dragging .leaflet-marker-draggable{cursor:move;cursor:-webkit-grabbing;cursor:-moz-grabbing;cursor:grabbing}.leaflet-image-layer,.leaflet-marker-icon,.leaflet-marker-shadow,.leaflet-pane>svg path,.leaflet-tile-container{pointer-events:none}.leaflet-image-layer.leaflet-interactive,.leaflet-marker-icon.leaflet-interactive,.leaflet-pane>svg path.leaflet-interactive,svg.leaflet-image-layer.leaflet-interactive path{pointer-events:visiblePainted;pointer-events:auto}.leaflet-container{background:#ddd;outline-offset:1px}.leaflet-container a{color:#0078a8}.leaflet-zoom-box{border:2px dotted #38f;background:rgba(255,255,255,.5)}.leaflet-container{font-family:"Helvetica Neue",Arial,Helvetica,sans-serif;font-size:12px;font-size:.75rem;line-height:1.5}.leaflet-bar{box-shadow:0 1px 5px rgba(0,0,0,.65);border-radius:4px}.leaflet-bar a{background-color:#fff;border-bottom:1px solid #ccc;width:26px;height:26px;line-height:26px;display:block;text-align:center;text-decoration:none;color:#000}.leaflet-bar a,.leaflet-control-layers-toggle{background-position:50% 50%;background-repeat:no-repeat;display:block}.leaflet-bar a:focus,.leaflet-bar a:hover{background-color:#f4f4f4}.leaflet-bar a:first-child{border-top-left-radius:4px;border-top-right-radius:4px}.leaflet-bar a:last-child{border-bottom-left-radius:4px;border-bottom-right-radius:4px;border-bottom:none}.leaflet-bar a.leaflet-disabled{cursor:default;background-color:#f4f4f4;color:#bbb}.leaflet-touch .leaflet-bar a{width:30px;height:30px;line-height:30px}.leaflet-touch .leaflet-bar a:first-child{border-top-left-radius:2px;border-top-right-radius:2px}.leaflet-touch .leaflet-bar a:last-child{border-bottom-left-radius:2px;border-bottom-right-radius:2px}.leaflet-control-zoom-in,.leaflet-control-zoom-out{font:bold 18px 'Lucida Console',Monaco,monospace;text-indent:1px}.leaflet-touch .leaflet-control-zoom-in,.leaflet-touch .leaflet-control-zoom-out{font-size:22px}.leaflet-control-layers{box-shadow:0 1px 5px rgba(0,0,0,.4);background:#fff;border-radius:5px}.leaflet-control-layers-toggle{background-image:none;width:36px;height:36px}.leaflet-retina .leaflet-control-layers-toggle{background-image:none;background-size:26px 26px}.leaflet-touch .leaflet-control-layers-toggle{width:44px;height:44px}.leaflet-control-layers .leaflet-control-layers-list,.leaflet-control-layers-expanded .leaflet-control-layers-toggle{display:none}.leaflet-control-layers-expanded .leaflet-control-layers-list{display:block;position:relative}.leaflet-control-layers-expanded{padding:6px 10px 6px 6px;color:#333;background:#fff}.leaflet-control-layers-scrollbar{overflow-y:scroll;overflow-x:hidden;padding-right:5px}.leaflet-control-layers-selector{margin-top:2px;position:relative;top:1px}.leaflet-control-layers label{display:block;font-size:13px;font-size:1.08333em}.leaflet-control-layers-separator{height:0;border-top:1px solid #ddd;margin:5px -10px 5px -6px}.leaflet-default-icon-path{background-image:none}.leaflet-container .leaflet-control-attribution{background:#fff;background:rgba(255,255,255,.8);margin:0}.leaflet-control-attribution,.leaflet-control-scale-line{padding:0 5px;color:#333;line-height:1.4}.leaflet-control-attribution a{text-decoration:none}.leaflet-control-attribution a:focus,.leaflet-control-attribution a:hover{text-decoration:underline}.leaflet-attribution-flag{display:inline!important;vertical-align:baseline!important;width:1em;height:.6669em}.leaflet-left .leaflet-control-scale{margin-left:5px}.leaflet-bottom .leaflet-control-scale{margin-bottom:5px}.leaflet-control-scale-line{border:2px solid #777;border-top:none;line-height:1.1;padding:2px 5px 1px;white-space:nowrap;-moz-box-sizing:border-box;box-sizing:border-box;background:rgba(255,255,255,.8);text-shadow:1px 1px #fff}.leaflet-control-scale-line:not(:first-child){border-top:2px solid #777;border-bottom:none;margin-top:-2px}.leaflet-control-scale-line:not(:first-child):not(:last-child){border-bottom:2px solid #777}.leaflet-touch .leaflet-bar,.leaflet-touch .leaflet-control-attribution,.leaflet-touch .leaflet-control-layers{box-shadow:none}.leaflet-touch .leaflet-bar,.leaflet-touch .leaflet-control-layers{border:2px solid rgba(0,0,0,.2);background-clip:padding-box}.leaflet-popup{position:absolute;text-align:center;margin-bottom:20px}.leaflet-popup-content-wrapper{padding:1px;text-align:left;border-radius:12px}.leaflet-popup-content{margin:13px 24px 13px 20px;line-height:1.3;font-size:13px;font-size:1.08333em;min-height:1px}.leaflet-popup-content p{margin:17px 0;margin:1.3em 0}.leaflet-popup-tip-container{width:40px;height:20px;position:absolute;left:50%;margin-top:-1px;margin-left:-20px;overflow:hidden;pointer-events:none}.leaflet-popup-tip{width:17px;height:17px;padding:1px;margin:-10px auto 0;pointer-events:auto;-webkit-transform:rotate(45deg);-moz-transform:rotate(45deg);-ms-transform:rotate(45deg);transform:rotate(45deg)}.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#fff;color:#333;box-shadow:0 3px 14px rgba(0,0,0,.4)}.leaflet-container a.leaflet-popup-close-button{position:absolute;top:0;right:0;border:none;text-align:center;width:24px;height:24px;font:16px/24px Tahoma,Verdana,sans-serif;color:#757575;text-decoration:none;background:0 0}.leaflet-container a.leaflet-popup-close-button:focus,.leaflet-container a.leaflet-popup-close-button:hover{color:#585858}.leaflet-popup-scrolled{overflow:auto}.leaflet-oldie .leaflet-popup-content-wrapper{-ms-zoom:1}.leaflet-oldie .leaflet-popup-tip{width:24px;margin:0 auto}.leaflet-oldie .leaflet-control-layers,.leaflet-oldie .leaflet-control-zoom,.leaflet-oldie .leaflet-popup-content-wrapper,.leaflet-oldie .leaflet-popup-tip{border:1px solid #999}.leaflet-div-icon{background:#fff;border:1px solid #666}.leaflet-tooltip{position:absolute;padding:6px;background-color:#fff;border:1px solid #fff;border-radius:3px;color:#222;white-space:nowrap;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none;pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,.4)}.leaflet-tooltip.leaflet-interactive{cursor:pointer;pointer-events:auto}.leaflet-tooltip-bottom:before,.leaflet-tooltip-left:before,.leaflet-tooltip-right:before,.leaflet-tooltip-top:before{position:absolute;pointer-events:none;border:6px solid transparent;background:0 0;content:""}.leaflet-tooltip-bottom{margin-top:6px}.leaflet-tooltip-top{margin-top:-6px}.leaflet-tooltip-bottom:before,.leaflet-tooltip-top:before{left:50%;margin-left:-6px}.leaflet-tooltip-top:before{bottom:0;margin-bottom:-12px;border-top-color:#fff}.leaflet-tooltip-bottom:before{top:0;margin-top:-12px;margin-left:-6px;border-bottom-color:#fff}.leaflet-tooltip-left{margin-left:-6px}.leaflet-tooltip-right{margin-left:6px}.leaflet-tooltip-left:before,.leaflet-tooltip-right:before{top:50%;margin-top:-6px}.leaflet-tooltip-left:before{right:0;margin-right:-12px;border-left-color:#fff}.leaflet-tooltip-right:before{left:0;margin-left:-12px;border-right-color:#fff}@media print{.leaflet-control{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
@@ -1147,11 +1159,13 @@ svg { display:block; }
 .wk .wk-legende { top: calc(var(--wk-oben-frei) + 30px); left: var(--s3); padding: 3px var(--s3); border-radius: var(--r-chip); font-size: var(--fs-caption); }
 .wk .wk-legende i { border-color: var(--trenner); border-radius: 2px; }
 .wk .wk-lade { top: var(--wk-oben-frei); right: auto; left: 50%; transform: translateX(-50%); border-radius: var(--r-chip); padding: 3px var(--s3); font-size: var(--fs-caption); color: var(--label-2); }
+/* Quellenangabe klein in der rechten unteren Ecke statt als breiter Kasten über der Karte (Vorschlag 7, Durchsicht 09.12.2026);
+   sie bleibt vollständig sichtbar (Pflicht für die Kartenkacheln), nur schmaler und 11 px */
 .wk .wk-quelle {
-  left: var(--s3); right: auto; max-width: calc(100% - 2 * var(--s3));
+  left: auto; right: var(--s3); max-width: 62%; text-align: right;
   bottom: calc(var(--unten-frei) + var(--wk-zeit-h) + 2 * var(--s3));
-  padding: 2px var(--s2); border-radius: var(--r-chip); color: var(--label-2);
-  font-size: var(--fs-caption); letter-spacing: 0; line-height: 1.4;
+  padding: 1px var(--s2); border-radius: var(--s2); color: var(--label-2);
+  font-size: 11px; letter-spacing: 0; line-height: 1.3;
 }
 .wk .wk-hinweis {
   top: auto; bottom: calc(var(--unten-frei) + var(--wk-zeit-h) + 3 * var(--s3) + 2.8em); left: var(--s3); right: var(--s3); z-index: 601;
@@ -1557,9 +1571,11 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
       '<circle cx="41" cy="27" r="14.5" fill="#2b5b9b" opacity=".88" clip-path="url(#wpc-mond)"/></g>';
   }
   var TROPFEN_PFAD = 'M0 0c3 4 4.5 6.5 4.5 8.6a4.5 4.5 0 0 1-9 0C-4.5 6.5-3 4 0 0z';
-  function tropfen(y) {
-    return [22, 32, 42].map(function (x, i) {
-      return '<path transform="translate(' + x + ' ' + (y + (i === 1 ? 3 : 0)) + ') rotate(12)" d="' + TROPFEN_PFAD + '" fill="url(#wpg-tropfen)" stroke="#2f7cc9" stroke-width=".7"/>';
+  // stufe 1–3: so viele Tropfen (wenig, mäßig, viel Regen); ohne Stufe drei
+  var TROPFEN_X = { 1: [32], 2: [26, 38], 3: [22, 32, 42] };
+  function tropfen(y, stufe) {
+    return (TROPFEN_X[stufe] || TROPFEN_X[3]).map(function (x, i, alle) {
+      return '<path transform="translate(' + x + ' ' + (y + (alle.length === 3 && i === 1 ? 3 : 0)) + ') rotate(12)" d="' + TROPFEN_PFAD + '" fill="url(#wpg-tropfen)" stroke="#2f7cc9" stroke-width=".7"/>';
     }).join('');
   }
   var BLITZ = '<path d="M35 38l-9 15h6.5l-3.5 11 11-16h-6.5l4.5-10z" fill="#ffd83a" stroke="#e08a10" stroke-width=".9" stroke-linejoin="round"/>';
@@ -1574,19 +1590,20 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
     sonnewolke:  function () { return sonne(41, 22, 0.72) + wolke(-2, 3, 0.95); },
     wolke:       function () { return wolke(0, -1, 1); },
     bedeckt:     function () { return wolke(10, -9, 0.78, true) + wolke(-3, 3, 0.98); },
-    regen:       function () { return wolke(0, -10, 1) + tropfen(46); },
-    schauer:     function () { return sonne(42, 17, 0.62) + wolke(-2, -8, 0.95) + tropfen(47); },
+    regen:       function (st) { return wolke(0, -10, 1) + tropfen(46, st); },
+    schauer:     function (st) { return sonne(42, 17, 0.62) + wolke(-2, -8, 0.95) + tropfen(47, st); },
     gewitter:    function () { return wolke(0, -12, 1) + BLITZ; },
     nebel:       function () { return wolke(2, -14, 0.85) + NEBEL; },
     schnee:      function () { return wolke(0, -10, 1) + SCHNEE; },
     mond:        function () { return mond(0, 0, 1); },
     mondwolke:   function () { return mond(8, -5, 0.78) + wolke(2, 6, 0.82); },
-    mondschauer: function () { return mond(9, -9, 0.7) + wolke(-1, -6, 0.9) + tropfen(48); }
+    mondschauer: function (st) { return mond(9, -9, 0.7) + wolke(-1, -6, 0.9) + tropfen(48, st); }
   };
 
-  WP.symbol = function (art) {
+  // stufe (1–3, nur Regen und Schauer): Tropfenzahl nach Regenmenge
+  WP.symbol = function (art, stufe) {
     var f = ARTEN[art] || ARTEN.wolke;
-    return '<svg viewBox="0 0 64 64" class="sym sym-' + art + '" aria-hidden="true">' + f() + '</svg>';
+    return '<svg viewBox="0 0 64 64" class="sym sym-' + art + '" aria-hidden="true">' + f(stufe) + '</svg>';
   };
 
   // Mond mit echter Phase: anteil 0..1 beleuchtet, zunehmend = rechte Seite hell (Nordhalbkugel)
@@ -1712,9 +1729,20 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
       hh: WP.hh(st), hm: WP.hh(st) + ':' + WP.hh(mi), wt: WT[d.getUTCDay()], wtLang: WT_LANG[d.getUTCDay()],
       dt: (+m[3]) + '.' + (+m[2]) + '.', lang: WT_LANG[d.getUTCDay()] + ', ' + (+m[3]) + '. ' + MONATE[+m[2] - 1] };
   };
-  // Ortszeit jetzt (aus dem Zeitversatz der Daten)
+  // Ortszeit jetzt: aus der Zeitzone der Daten (stimmt auch nach einer Zeitumstellung, wenn ein älterer gespeicherter Stand
+  // gezeigt wird); ohne Zeitzone aus dem Zeitversatz der Daten
   WP.jetzt = function (daten) {
-    var off = (daten && daten.offset != null) ? daten.offset : (WP.zustand && WP.zustand.daten ? WP.zustand.daten.offset : 0);
+    var z = WP.zustand && WP.zustand.daten;
+    var tz = (daten && daten.zeitzone) || (z && z.zeitzone);
+    if (tz && global.Intl) {
+      try {
+        var t = {};
+        new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+          .formatToParts(new Date(Date.now())).forEach(function (p) { t[p.type] = p.value; });
+        return WP.zeitTeile(t.year + '-' + t.month + '-' + t.day + 'T' + t.hour + ':' + t.minute);
+      } catch (e) { /* unbekannte Zeitzone: Versatz nehmen */ }
+    }
+    var off = (daten && daten.offset != null) ? daten.offset : (z ? z.offset : 0);
     var d = new Date(Date.now() + off * 1000);
     var iso = d.toISOString().slice(0, 16);
     return WP.zeitTeile(iso);
@@ -1756,14 +1784,17 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
     art:  function (code, istTag) { var c = CODES[code] || CODES[3]; return istTag === false || istTag === 0 ? c[3] : c[1]; }
   };
 
-  // ---------- Mondphase (einfache Rechnung über das synodische Mondalter) ----------
-  // Bezug: Neumond 6.1.2000 18:14 UTC, Umlauf 29,530588853 Tage. Genau auf etwa einen halben Tag.
+  // ---------- Mondphase (über das Mondalter) ----------
+  // Mondalter seit dem letzten Neumond der genauen Rechnung in mond.js (Meeus), damit Alter und Prozent zur Phasenliste passen;
+  // der beleuchtete Anteil kommt aus dem Winkel Sonne–Mond (mond.js).
+  // Ohne mond.js: einfache Rechnung, Bezug Neumond 6.1.2000 18:14 UTC, Umlauf 29,530588853 Tage (auf etwa einen halben Tag genau).
   var MOND_NAMEN = ['Neumond', 'Zunehmende Sichel', 'Erstes Viertel', 'Zunehmender Mond', 'Vollmond', 'Abnehmender Mond', 'Letztes Viertel', 'Abnehmende Sichel'];
   WP.mond = function (datum) {
-    var t = WP.zeitTeile(datum);
-    var ms = Date.UTC(t.jahr, t.monat - 1, t.tag, 12) - Date.UTC(2000, 0, 6, 18, 14);
-    var P = 29.530588853, alter = (ms / 86400000) % P; if (alter < 0) alter += P;
-    var anteil = (1 - Math.cos(2 * Math.PI * alter / P)) / 2;
+    var t = WP.zeitTeile(datum), mittag = Date.UTC(t.jahr, t.monat - 1, t.tag, 12);
+    var P = 29.530588853, alter;
+    if (WP.mondNeumonde) { var n = WP.mondNeumonde(mittag); P = (n.nach - n.vor) / 86400000; alter = (mittag - n.vor) / 86400000; }
+    else { alter = ((mittag - Date.UTC(2000, 0, 6, 18, 14)) / 86400000) % P; if (alter < 0) alter += P; }
+    var anteil = WP.mondBeleuchtung ? WP.mondBeleuchtung(mittag) : (1 - Math.cos(2 * Math.PI * alter / P)) / 2;
     var stufe = Math.round(alter / P * 8) % 8;
     return { alter: alter, anteil: anteil, zunehmend: alter < P / 2, name: MOND_NAMEN[stufe], prozent: Math.round(anteil * 100) };
   };
@@ -1797,6 +1828,9 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
   };
 
   function nimm(arr, i) { return arr && arr[i] != null ? arr[i] : null; }
+  // Fehlt ein Wert (manche Modelle liefern z. B. keine Regenwahrscheinlichkeit), bleibt er null und erscheint als „–“, nicht als 0
+  function sekInMinuten(sek) { return sek == null ? null : Math.round(sek / 60); }
+  function sekInStunden(sek) { return sek == null ? null : sek / 3600; }
 
   WP.aufbereiten = function (j, ort) {
     var h = j.hourly, d = j.daily, c = j.current;
@@ -1804,14 +1838,14 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
     for (i = 0; i < h.time.length; i++) {
       stunden.push({
         zeit: h.time[i], temp: nimm(h.temperature_2m, i), gef: nimm(h.apparent_temperature, i),
-        code: nimm(h.weather_code, i), istTag: nimm(h.is_day, i) === 1, regen: nimm(h.precipitation, i) || 0,
-        pct: nimm(h.precipitation_probability, i) || 0, wind: nimm(h.wind_speed_10m, i), boe: nimm(h.wind_gusts_10m, i),
-        dir: nimm(h.wind_direction_10m, i), sonne: Math.round((nimm(h.sunshine_duration, i) || 0) / 60),
+        code: nimm(h.weather_code, i), istTag: nimm(h.is_day, i) === 1, regen: nimm(h.precipitation, i),
+        pct: nimm(h.precipitation_probability, i), wind: nimm(h.wind_speed_10m, i), boe: nimm(h.wind_gusts_10m, i),
+        dir: nimm(h.wind_direction_10m, i), sonne: sekInMinuten(nimm(h.sunshine_duration, i)),
         uv: nimm(h.uv_index, i), druck: nimm(h.pressure_msl, i), feuchte: nimm(h.relative_humidity_2m, i),
         wolken: nimm(h.cloud_cover, i)
       });
     }
-    var jetzt = WP.jetzt({ offset: j.utc_offset_seconds });
+    var jetzt = WP.jetzt({ zeitzone: j.timezone, offset: j.utc_offset_seconds });
     var tage = [];
     for (i = 0; i < d.time.length; i++) {
       var t = WP.zeitTeile(d.time[i]);
@@ -1819,8 +1853,8 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
       tage.push({
         datum: t.datum, wt: t.wt, dt: t.dt, lang: t.lang, code: nimm(d.weather_code, i),
         tmin: nimm(d.temperature_2m_min, i), tmax: nimm(d.temperature_2m_max, i),
-        sonneH: (nimm(d.sunshine_duration, i) || 0) / 3600, regen: nimm(d.precipitation_sum, i) || 0,
-        pct: nimm(d.precipitation_probability_max, i) || 0, wind: nimm(d.wind_speed_10m_max, i),
+        sonneH: sekInStunden(nimm(d.sunshine_duration, i)), regen: nimm(d.precipitation_sum, i),
+        pct: nimm(d.precipitation_probability_max, i), wind: nimm(d.wind_speed_10m_max, i),
         boe: nimm(d.wind_gusts_10m_max, i), dir: nimm(d.wind_direction_10m_dominant, i),
         aufgang: auf ? auf.hm : '–', untergang: unter ? unter.hm : '–', uvMax: nimm(d.uv_index_max, i),
         istHeute: t.datum === jetzt.datum
@@ -1835,7 +1869,7 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
       aktuell: {
         zeit: c.time, temp: c.temperature_2m, gef: c.apparent_temperature, taupunkt: c.dew_point_2m,
         feuchte: c.relative_humidity_2m, druck: c.pressure_msl, wind: c.wind_speed_10m, boe: c.wind_gusts_10m,
-        dir: c.wind_direction_10m, code: c.weather_code, istTag: c.is_day === 1, regen: c.precipitation || 0
+        dir: c.wind_direction_10m, code: c.weather_code, istTag: c.is_day === 1, regen: c.precipitation != null ? c.precipitation : null
       },
       stunden: stunden, tage: tage, jetztIdx: jetztIdx
     };
@@ -1866,8 +1900,20 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
     return { tage: tage, aktuell: { aqi: c.european_aqi, pm10: c.pm10, pm25: c.pm2_5, dust: c.dust } };
   };
 
+  // Abruf mit Zeitgrenze: hängt eine Quelle (schwaches Mobilnetz, Zug), bricht er nach 15 Sekunden ab, damit der gemerkte Stand kommt.
+  // Die Grenze gilt für Verbindung und Herunterladen zusammen; 15 s lassen auch langsamen Netzen Zeit (8 s waren zu knapp,
+  // Gegenprüfung 09.12.2026). Nach einem Abbruch versucht es app.js bald noch einmal.
+  // Der Fehler trägt den Grund für den Hinweis: 'zeit' (keine Antwort), 'netz' (keine Verbindung) oder 'quelle'
+  // (Antwort unbrauchbar: Fehlerstatus, HTML einer WLAN-Anmeldeseite statt JSON).
+  var ZEITGRENZE_MS = 15000;
   function holeJson(url) {
-    return fetch(url).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+    var ab = global.AbortController ? new AbortController() : null;
+    var uhr = ab ? setTimeout(function () { ab.abort(); }, ZEITGRENZE_MS) : 0;
+    var fehler = function (e, grund) { e = e instanceof Error ? e : new Error(String(e)); e.grund = ab && ab.signal.aborted ? 'zeit' : grund; return e; };
+    return fetch(url, ab ? { signal: ab.signal } : undefined)
+      .catch(function (e) { throw fehler(e, 'netz'); })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (j) { clearTimeout(uhr); return j; }, function (e) { clearTimeout(uhr); throw e.grund ? e : fehler(e, 'quelle'); });
   }
 
   // Zuletzt geladener Stand je Ort im Browserspeicher (wpma-letzt), für den Start ohne Netz.
@@ -1890,18 +1936,19 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
   var NUR_SNAPSHOT = /[?&]offline/.test(location.search);
   WP.holeVorhersage = function (ort) {
     var modell = WP.modell().id;
-    var live = NUR_SNAPSHOT ? Promise.reject(new Error('offline erzwungen')) : holeJson(WP.vorhersageUrl(ort, modell));
+    var live = NUR_SNAPSHOT ? Promise.reject(Object.assign(new Error('offline erzwungen'), { grund: 'netz' })) : holeJson(WP.vorhersageUrl(ort, modell));
     return live.then(function (j) {
       WP.OFFLINE = false;
       var daten = WP.aufbereiten(j, ort);
       daten.modell = modell;
       return mitLuft(daten, holeJson(WP.luftUrl(ort)).then(function (l) { letztMerken(ort, modell, j, l); return l; }, function (f) { letztMerken(ort, modell, j, null); throw f; }));
     }).catch(function (e) {
-      var l = NUR_SNAPSHOT ? null : letzterStand(ort);
+      var l = NUR_SNAPSHOT ? null : letzterStand(ort), grund = (e && e.grund) || 'quelle';   // ohne Grund: Antwort kam, ließ sich aber nicht aufbereiten (z. B. ohne Tagesteil)
       if (l) {
         WP.OFFLINE = true;
         var daten = WP.aufbereiten(l.j, ort);
         daten.snapshot = true;
+        daten.grund = grund;
         daten.modell = l.modell;
         daten.stand = l.stand;
         return l.luft ? mitLuft(daten, Promise.resolve(l.luft)) : (daten.luft = null, daten);
@@ -1910,6 +1957,7 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
         WP.OFFLINE = true;
         var daten = WP.aufbereiten(j, ort);
         daten.snapshot = true;
+        daten.grund = grund;
         daten.modell = 'best_match';               // den gespeicherten Stand gibt es nur für die beste Mischung
         daten.stand = j.snapshotStand || Date.now();
         return mitLuft(daten, holeJson(WP.SNAP + 'luft-' + ort.id + '.json'));
@@ -1967,8 +2015,18 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
     var dist = 385000.56 - 20905.355 * cos(Ms) - 3699.111 * cos(2 * D - Ms) - 2955.968 * cos(2 * D) - 569.925 * cos(2 * Ms);
     var eps = 23.4392911 - 0.0130042 * T;                  // Schiefe der Ekliptik
     var x = cos(lat) * cos(lon), y = cos(eps) * cos(lat) * sin(lon) - sin(eps) * sin(lat), z = sin(eps) * cos(lat) * sin(lon) + cos(eps) * sin(lat);
-    return { ra: norm(Math.atan2(y, x) / R), dec: Math.asin(z) / R, dist: dist };
+    return { ra: norm(Math.atan2(y, x) / R), dec: Math.asin(z) / R, dist: dist, lon: norm(lon) };
   }
+  // Ekliptikale Länge der Sonne (Grad, Meeus Kap. 25, niedrige Genauigkeit)
+  function sonneLaenge(t) {
+    var T = (t - 2451545) / 36525, M = 357.52911 + 35999.05029 * T;
+    return norm(280.46646 + 36000.76983 * T + (1.914602 - 0.004817 * T) * sin(M) + 0.019993 * sin(2 * M));
+  }
+  // Beleuchteter Anteil der Mondscheibe (0..1) zu einem Zeitpunkt (ms Weltzeit), aus dem Winkel Sonne–Mond
+  WP.mondBeleuchtung = function (ms) {
+    var t = jd(ms);
+    return (1 - cos(mondOrt(t).lon - sonneLaenge(t))) / 2;
+  };
 
   // Höhe des Mondes über dem Horizont (Grad) für einen Ort und Zeitpunkt (ms Weltzeit)
   function hoehe(ms, lat, lon) {
@@ -2049,6 +2107,15 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
     return new Date((JDE + c - 2440587.5) * 86400000 - 69000);   // Terrestrische Zeit → Weltzeit (rund 69 s)
   }
 
+  // Neumonde um einen Zeitpunkt (ms Weltzeit): { vor, nach } in ms – für Mondalter und Beleuchtung (WP.mond in daten.js)
+  WP.mondNeumonde = function (ms) {
+    var k = Math.floor((jd(ms) - 2451550.09766) / 29.530588861), vor = mondPhaseZeit(k).getTime();
+    if (vor > ms) { k -= 1; vor = mondPhaseZeit(k).getTime(); }
+    var nach = mondPhaseZeit(k + 1).getTime();
+    if (nach <= ms) { vor = nach; nach = mondPhaseZeit(k + 2).getTime(); }
+    return { vor: vor, nach: nach };
+  };
+
   var EREIGNIS = ['Neumond', 'Erstes Viertel', 'Vollmond', 'Letztes Viertel'];
   // Die nächsten Phasen ab einem Zeitpunkt (ms Weltzeit): Liste { art, index (0..3), zeit: Date, datum:'YYYY-MM-DD', hm:'HH:MM' } in Ortszeit
   WP.mondPhasen = function (abMs, offset, anzahl) {
@@ -2090,6 +2157,9 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
     { id: 'wetter', name: 'Wetter' }, { id: 'graphs', name: 'Kurven' }, { id: 'karten', name: 'Karten' }, { id: 'webcams', name: 'Webcams' }, { id: 'stationen', name: 'Stationen' }
   ];
   var AUFFRISCHEN_MS = 30 * 60000;
+  // Antwortet der Wetterdienst nicht rechtzeitig (Zeitgrenze in daten.js), kommt der nächste Versuch nach 90 s statt nach 30 Minuten,
+  // höchstens dreimal hintereinander, danach wieder der normale Takt. WP.NACHVERSUCH_MS nur für Tests.
+  var NACHVERSUCH_MS = 90000, NACHVERSUCHE_MAX = 3;
 
   function merk(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem('wpma-' + k)); localStorage.setItem('wpma-' + k, JSON.stringify(v)); } catch (e) { return null; } }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -2227,7 +2297,17 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
   }
 
   // ---------- Daten ----------
-  var ladeUhr = null;
+  var ladeUhr = null, nachversuche = 0, nachversuchOffen = false;
+  // Nächsten Abruf planen: nach einem Zeit-Abbruch bald, sonst im normalen Takt
+  function naechsterAbruf(zeitAbbruch) {
+    clearTimeout(ladeUhr);
+    nachversuchOffen = zeitAbbruch && nachversuche < NACHVERSUCHE_MAX;
+    if (nachversuchOffen) { nachversuche++; ladeUhr = setTimeout(WP.laden, WP.NACHVERSUCH_MS || NACHVERSUCH_MS); }
+    else { nachversuche = 0; ladeUhr = setTimeout(WP.laden, AUFFRISCHEN_MS); }
+  }
+  // Warum der gespeicherte Stand gezeigt wird (daten.grund aus WP.holeVorhersage)
+  var OHNE_DATEN = { graphs: 'Kurven', karten: 'Karten' };
+  var GRUND = { netz: 'kein Netz', zeit: 'Wetterdienst antwortet nicht', quelle: 'Wetterdienst liefert gerade keine Daten' };
   WP.setzeOrt = function (ort) {
     WP.zustand.ort = ort;
     merk('ort', { id: ort.id, name: ort.name, region: ort.region || '', lat: ort.lat, lon: ort.lon });
@@ -2242,17 +2322,23 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
       WP.zustand.daten = daten;
       var sh = document.getElementById('snapshot-hinweis');
       sh.hidden = !daten.snapshot;
-      if (daten.snapshot) sh.textContent = 'Gespeicherter Stand vom ' + new Date(daten.stand).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' Uhr (kein Netz)' +
+      if (daten.snapshot) sh.textContent = 'Gespeicherter Stand vom ' + new Date(daten.stand).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' Uhr (' + (GRUND[daten.grund] || GRUND.netz) + ')' +
         (WP.zustand.modell !== daten.modell ? ' – nur als ' + WP.modell(daten.modell).name + ', nicht als ' + WP.modell().kurz : '');
       unterSetzen();
       messeKopf();
       REITER.forEach(function (r) { if (WP.module[r.id] && WP.module[r.id].zeichnen) { try { WP.module[r.id].zeichnen(pane(r.id), daten); } catch (e) { console.error(r.id, e); } } });
       melde('daten', daten);
-      clearTimeout(ladeUhr); ladeUhr = setTimeout(WP.laden, AUFFRISCHEN_MS);
+      naechsterAbruf(daten.snapshot && daten.grund === 'zeit');
     }).catch(function (e) {
       console.warn(e);
+      if (WP.zustand.ort.id === ort.id && e && e.grund === 'zeit') naechsterAbruf(true);
       pane('wetter').innerHTML = '<div class="fehler">Die Wetterdaten konnten nicht geladen werden. Bitte Internetverbindung prüfen.<br><button type="button" id="nochmal">Noch einmal versuchen</button></div>';
       document.getElementById('nochmal').addEventListener('click', WP.laden);
+      // Erster Start ohne Netz und ohne gespeicherten Stand: auch Kurven und Karten sagen es, statt leer zu bleiben
+      if (!WP.zustand.daten) Object.keys(OHNE_DATEN).forEach(function (id) {
+        pane(id).innerHTML = '<div class="fehler">Ohne Internetverbindung gibt es noch keine ' + OHNE_DATEN[id] + ': auf diesem Gerät ist noch kein Wetterstand gespeichert.<br><button type="button">Noch einmal versuchen</button></div>';
+        pane(id).querySelector('.fehler button').addEventListener('click', WP.laden);
+      });
     });
   };
 
@@ -2450,7 +2536,7 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
     var weg = 0;
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) weg = Date.now();
-      else if (weg && Date.now() - weg > 10 * 60000) WP.laden();
+      else if (nachversuchOffen || (weg && Date.now() - weg > 10 * 60000)) WP.laden();   // nach einem Zeit-Abbruch gleich beim Zurückkehren
     });
   };
 })(window);
@@ -2662,9 +2748,26 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
 
   var esc = function (s) { return WP.esc ? WP.esc(s) : String(s == null ? '' : s); };
   function rund(v) { return v == null || isNaN(v) ? '–' : Math.round(v); }
-  function sym(code, istTag) { return WP.symbol(WP.wetter.art(code, istTag)); }
+  // mm: Regenmenge zum Symbol – mit proStunde je Stunde, sonst für einen Tag oder Tagesabschnitt; ohne Menge drei Tropfen
+  function sym(code, istTag, mm, proStunde) { return WP.symbol(WP.wetter.art(code, istTag), regenStufe(mm, proStunde)); }
+  // Tropfen nach Menge (Vorschlag 4): je Stunde nach DWD-Regenstärke (leicht < 2,5 mm, mäßig < 10 mm, stark),
+  // je Tag oder Tagesabschnitt wenig < 2 mm, mäßig < 10 mm, viel ab 10 mm
+  function regenStufe(mm, proStunde) {
+    if (mm == null || isNaN(mm)) return 3;
+    var g = proStunde ? [2.5, 10] : [2, 10];
+    return mm < g[0] ? 1 : mm < g[1] ? 2 : 3;
+  }
   function tropfen() { return WP.icons.tropfenKlein; }
   function sonneK() { return WP.icons.sonneKlein; }
+
+  // ---------- Vorlesen (VoiceOver) ----------
+  // Die Symbole sind aria-hidden; diese Texte sagen, was sie zeigen, und benennen die Zahlen.
+  var RICHTUNG = { N: 'Nord', NO: 'Nordost', O: 'Ost', SO: 'Südost', S: 'Süd', SW: 'Südwest', W: 'West', NW: 'Nordwest' };
+  function windText(wind, dir) { var r = RICHTUNG[WP.himmel(dir)]; return wind == null ? 'Wind keine Angabe' : 'Wind ' + Math.round(wind) + ' km/h' + (r ? ' aus ' + r : ''); }
+  function wertText(v, vorn, hinten) { return v == null || isNaN(v) ? vorn + ' keine Angabe' : vorn + ' ' + v + (hinten ? ' ' + hinten : ''); }
+  function vorlesen(text) { return '<span class="nur-vorlesen">' + esc(text) + '</span>'; }
+  // Wettersymbol mit seiner Wetterlage als Vorlesetext (für die Spalten im Tagesdetail)
+  function symMitText(code, istTag, mm) { return sym(code, istTag, mm) + vorlesen(WP.wetter.text(code, istTag)); }
 
   // ---------- Aktuell ----------
   function aktuellHtml(d) {
@@ -2872,10 +2975,19 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
   }
 
   // ---------- Tagesliste ----------
+  function tagText(t, d) {
+    var l = d.luft && d.luft.tage[t.datum], m = WP.mond(t.datum);
+    return (t.istHeute ? 'Heute, ' : '') + WP.zeitTeile(t.datum).wtLang + ' ' + t.dt + ': ' + WP.wetter.text(tagCode(t, d), true) + ', ' +
+      rund(t.tmin) + ' bis ' + rund(t.tmax) + ' Grad, ' + (t.sonneH == null ? 'Sonne keine Angabe' : WP.dez(t.sonneH) + ' Stunden Sonne') + ', ' +
+      wertText(t.pct == null ? null : Math.round(t.pct), 'Regenwahrscheinlichkeit', 'Prozent') + ', ' +
+      (t.regen == null ? 'Regenmenge keine Angabe' : WP.dez(t.regen) + ' Millimeter Regen') +
+      (l && l.aqi != null ? ', Luftqualität ' + WP.luftStufe(l.aqi).name : '') +
+      ', Mond ' + m.prozent + ' Prozent beleuchtet, ' + windText(t.wind, t.dir) + '. Details öffnen.';
+  }
   function tagZeile(t, i, d) {
-    return '<div class="wx-tag' + (t.istHeute ? ' wx-heute' : '') + '" data-tag="' + i + '" role="button" tabindex="0">' +
+    return '<div class="wx-tag' + (t.istHeute ? ' wx-heute' : '') + '" data-tag="' + i + '" role="button" tabindex="0" aria-label="' + esc(tagText(t, d)) + '">' +
       '<div class="wx-d">' + (t.istHeute ? 'Heute' : esc(t.wt)) + '<span>' + esc(t.dt) + '</span></div>' +
-      sym(t.code, true) +
+      sym(tagCode(t, d), true, t.regen) +
       '<div class="wx-tt">' + rund(t.tmin) + '°C<b>' + rund(t.tmax) + '°C</b></div>' +
       '<div class="wx-zus">' +
         '<div>' + sonneK() + '<b>' + WP.dez(t.sonneH) + 'h</b></div>' +
@@ -2884,41 +2996,79 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
       '</div>' +
       (function () { var l = d.luft && d.luft.tage[t.datum]; var aqi = l ? l.aqi : null; var st = WP.luftStufe(aqi);
         var calima = l && l.dust != null && l.dust >= 100;
+        if (aqi == null && !calima) return '<div class="wx-luft"></div>';   // kein Wert (Luft-Vorhersage reicht weniger Tage): Zelle leer statt „–“
         return '<div class="wx-luft" title="Luftqualität ' + esc(st.name) + '">' + WP.luftSymbol(aqi) + '<span>' + (calima ? 'Calima' : esc(st.name)) + '</span></div>'; })() +
-      (function () { var m = WP.mond(t.datum); return '<div class="wx-mond" data-mond="' + i + '" title="' + esc(m.name) + ' – antippen für Details">' + WP.mondSymbol(m.anteil, m.zunehmend) + '<span>' + m.prozent + ' %</span></div>'; })() +
+      (function () { var m = WP.mond(t.datum); return '<div class="wx-mond" data-mond="' + i + '" role="button" tabindex="0" aria-label="Mond, ' + m.prozent + ' Prozent beleuchtet, ' + esc(m.name) + '. Details" title="' + esc(m.name) + ' – antippen für Details">' + WP.mondSymbol(m.anteil, m.zunehmend) + '<span>' + m.prozent + ' %</span></div>'; })() +
       '<div class="wx-w">' + WP.windrose(t.dir) + '<div><b>' + rund(t.wind) + '</b>km/h</div></div>' +
     '</div>';
   }
   function tageHtml(d) {
     // Vergangene Tage (z. B. aus einem gespeicherten Stand von gestern) weglassen; data-tag bleibt der Index in d.tage
     var heute = WP.jetzt(d).datum;
-    return '<div class="wx-tage">' + d.tage.map(function (t, i) { return t.datum < heute ? '' : tagZeile(t, i, d); }).join('') + '</div>';
+    var kopf = '<div class="wx-tage-kopf" aria-hidden="true"><span class="wx-k-temp">Temp.</span><span class="wx-k-luft">' + (d.luft ? 'Luft' : '') + '</span>' +
+      '<span class="wx-k-mond">Mond</span><span class="wx-k-wind">Wind</span></div>';   // Zeilen sind für VoiceOver beschriftet (Fund 8)
+    return '<div class="wx-tage">' + kopf + d.tage.map(function (t, i) { return t.datum < heute ? '' : tagZeile(t, i, d); }).join('') + '</div>';
   }
 
   // ---------- Tagesdetail ----------
+  // Open-Meteo gibt Regen, Regenwahrscheinlichkeit und Sonne als Wert der VORANGEHENDEN Stunde (wie beim Verlauf oben):
+  // die Zeile „10:00 – 11:00“ bekommt sie aus dem Wert zu 11:00. So ergeben die Spalten 01–06, 07–18, 19–24 Uhr die Tagessumme.
+  // Wettercode laut Open-Meteo: „Instant for clouds and fog, preceding hour for precipitation“. Meldet die Folgemarke
+  // Niederschlag (Code ab 51), gehört er zu dieser Zeile (passt zur Regenmenge); sonst zeigt die Zeile den Himmel vom
+  // Zeilenanfang wie Temperatur und Wind (Gegenprüfung 09.12.2026). Ein Regencode am Zeilenanfang gehört zur Zeile davor.
+  // Letzte Stunde der Vorhersage: ihre Menge stünde erst in der Marke danach. Fehlt am Tag nur dieser eine Wert, kommt er aus der
+  // Tagessumme der Quelle (sie ist die Summe der 24 Stundenwerte) – so ergeben die Spalten auch am letzten Tag die Tagessumme.
+  function stundenFuerDetail(d) {
+    var liste = d.stunden.map(function (s, i) {
+      var n = d.stunden[i + 1], z = {}, k;
+      for (k in s) z[k] = s[k];
+      z.regen = n ? n.regen : null; z.pct = n ? n.pct : null; z.sonne = n ? n.sonne : null; z.code = !n ? s.code : n.code >= 51 || s.code == null || s.code >= 51 ? n.code : s.code;
+      return z;
+    });
+    var letzte = liste[liste.length - 1], datum = letzte && letzte.zeit.slice(0, 10);
+    var tag = letzte && d.tage.filter(function (t) { return t.datum === datum; })[0];
+    if (tag && tag.regen != null) {
+      var amTag = liste.filter(function (z) { return z.zeit.slice(0, 10) === datum; });
+      var fehlen = amTag.filter(function (z) { return z.regen == null; });
+      if (amTag.length === 24 && fehlen.length === 1 && fehlen[0] === letzte) {
+        var rest = tag.regen - summe(amTag, function (z) { return z.regen; });
+        letzte.regen = Math.max(0, Math.round(rest * 10) / 10);
+      }
+    }
+    return liste;
+  }
   function stundenDesTages(d, datum, von, bis) {
-    return d.stunden.filter(function (s) {
+    return stundenFuerDetail(d).filter(function (s) {
       var t = WP.zeitTeile(s.zeit);
       return t && t.datum === datum && t.stunde >= von && t.stunde < bis;
     });
   }
   function min(arr, f) { var m = null; arr.forEach(function (x) { var v = f(x); if (v != null && (m == null || v < m)) m = v; }); return m; }
   function max(arr, f) { var m = null; arr.forEach(function (x) { var v = f(x); if (v != null && (m == null || v > m)) m = v; }); return m; }
-  function summe(arr, f) { var s = 0; arr.forEach(function (x) { s += f(x) || 0; }); return s; }
+  function summe(arr, f) { var s = null; arr.forEach(function (x) { var v = f(x); if (v != null) s = (s || 0) + v; }); return s; }   // ohne einen Wert: null („–“)
   // häufigster Wettercode einer Stundenmenge, bei Regen/Gewitter der schwerste
+  // Fällt dabei 0,0 mm (z. B. eine einzelne Schauerstunde ohne Menge), zählt Niederschlag nicht: dann der häufigste trockene Code.
   function leitCode(arr, fallback) {
     if (!arr.length) return fallback;
     var schwer = max(arr, function (s) { return s.code >= 51 ? s.code : null; });
-    if (schwer != null) return schwer;
+    if (schwer != null && !trocken(summe(arr, function (s) { return s.regen; }))) return schwer;
+    return trockenCode(arr, schwer != null ? 3 : fallback);
+  }
+  function trocken(mm) { return mm != null && Math.round(mm * 10) === 0; }   // zeigt „0,0 mm“
+  function trockenCode(arr, sonst) {
     var z = {}, best = null;
-    arr.forEach(function (s) { z[s.code] = (z[s.code] || 0) + 1; if (best == null || z[s.code] > z[best]) best = s.code; });
-    return best;
+    arr.forEach(function (s) { if (s.code == null || s.code >= 51) return; z[s.code] = (z[s.code] || 0) + 1; if (best == null || z[s.code] > z[best]) best = s.code; });
+    return best == null ? sonst : best;
+  }
+  // Symbol der Tageszeile: der Tagescode der Quelle, außer er meldet Niederschlag bei 0,0 mm (Durchsicht 09.12.2026, Fund 6)
+  function tagCode(t, d) {
+    return t.code >= 51 && trocken(t.regen) ? trockenCode(stundenDesTages(d, t.datum, 6, 18), 3) : t.code;
   }
   function spalteNacht(titel, st, tag) {
     var code = leitCode(st, tag.code);
     return '<div class="wx-sp wx-sp-nacht">' +
       '<div class="wx-sp-t">' + titel + '</div>' +
-      sym(code, false) +
+      symMitText(code, false, summe(st, function (s) { return s.regen; })) +
       '<div class="wx-sp-temp">' + rund(st.length ? min(st, function (s) { return s.temp; }) : tag.tmin) + '°C</div>' +
       '<div class="wx-sp-zus"><div>' + tropfen() + rund(st.length ? max(st, function (s) { return s.pct; }) : tag.pct) + '%</div>' +
       '<div>' + tropfen() + WP.dez(summe(st, function (s) { return s.regen; })) + 'mm</div></div>' +
@@ -2932,7 +3082,7 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
     var uv = tag.uvMax != null ? WP.dez(tag.uvMax) : '–';
     return '<div class="wx-sp wx-sp-tag">' +
       '<div class="wx-sp-t">Tag</div>' +
-      '<div class="wx-sp-oben">' + sym(code, true) +
+      '<div class="wx-sp-oben">' + symMitText(code, true, summe(st, function (s) { return s.regen; })) +
         '<div class="wx-sp-wind">' + WP.windrose(dir) + '<div><b>' + rund(wind) + '</b>km/h</div><div class="wx-sp-boe">Böen <b>' + rund(boe) + '</b></div></div>' +
       '</div>' +
       '<div class="wx-sp-unten">' +
@@ -2956,16 +3106,20 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
   function stundenZeile(s) {
     var t = WP.zeitTeile(s.zeit);
     var bis = t ? WP.hh((t.stunde + 1) % 24) + ':00' : '';
-    return '<div class="wx-sz" data-stunde="' + (t ? t.hh : '') + '">' +
-      '<div class="wx-sz-z">' + (t ? t.hh : '') + ':00 –<b>' + bis + '</b></div>' +
-      sym(s.code, s.istTag) +
-      '<div class="wx-sz-temp">' + rund(s.temp) + '°C</div>' +
-      '<div class="wx-zus">' +
+    var text = (t ? t.stunde + ' bis ' + (t.stunde + 1) + ' Uhr: ' : '') + WP.wetter.text(s.code, s.istTag) + ', ' + (s.temp == null ? 'Temperatur keine Angabe' : rund(s.temp) + ' Grad') + ', ' +
+      wertText(s.sonne, 'Sonne', 'Minuten') + ', ' + wertText(s.pct == null ? null : Math.round(s.pct), 'Regenwahrscheinlichkeit', 'Prozent') + ', ' +
+      (s.regen == null ? 'Regenmenge keine Angabe' : WP.dez(s.regen) + ' Millimeter Regen') + ', ' + windText(s.wind, s.dir);
+    // Sichtbare Teile sind für VoiceOver verborgen, dafür wird der ganze Satz vorgelesen
+    return '<div class="wx-sz" data-stunde="' + (t ? t.hh : '') + '">' + vorlesen(text) +
+      '<div class="wx-sz-z" aria-hidden="true">' + (t ? t.hh : '') + ':00 –<b>' + bis + '</b></div>' +
+      sym(s.code, s.istTag, s.regen, true) +
+      '<div class="wx-sz-temp" aria-hidden="true">' + rund(s.temp) + '°C</div>' +
+      '<div class="wx-zus" aria-hidden="true">' +
         '<div>' + sonneK() + '<b>' + rund(s.sonne) + 'min</b></div>' +
         '<div>' + tropfen() + rund(s.pct) + '%</div>' +
         '<div>' + tropfen() + WP.dez(s.regen) + 'mm</div>' +
       '</div>' +
-      '<div class="wx-w">' + WP.windrose(s.dir) + '<div><b>' + rund(s.wind) + '</b>km/h</div></div>' +
+      '<div class="wx-w" aria-hidden="true">' + WP.windrose(s.dir) + '<div><b>' + rund(s.wind) + '</b>km/h</div></div>' +
     '</div>';
   }
   function tagesdetail(d, idx) {
@@ -3033,6 +3187,7 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
       verlaufEinbauen(pane.querySelector('.wx-verlauf'), daten);
       pane.querySelectorAll('.wx-mond[data-mond]').forEach(function (m) {
         m.addEventListener('click', function (ev) { ev.stopPropagation(); WP.mondBlatt(daten, +m.dataset.mond); });
+        m.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ev.stopPropagation(); WP.mondBlatt(daten, +m.dataset.mond); } });
       });
       pane.querySelectorAll('.wx-tag').forEach(function (z) {
         var oeffnen = function () { tagesdetail(daten, +z.dataset.tag); };
@@ -5625,7 +5780,7 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
     if (!global.Meteogramm) { pane.innerHTML = '<div class="hinweis">Der Diagramm-Baustein fehlt.</div>'; return; }
     var modell = WP.modell(daten.modell);
     var neu = schluesselFuer(daten), cams = kameras(daten.ort);
-    if (instanz && schluessel === neu) { instanz.auffrischen(); return; }   // gleicher Ort, Modell und Kameras: nur Werte auffrischen
+    if (instanz && schluessel === neu) { instanz.auffrischen(); if (pane.firstChild) bildBenennen(pane.firstChild, daten); return; }   // gleicher Ort, Modell und Kameras: nur Werte auffrischen
     if (instanz) { try { instanz.abbauen(); } catch (e) { console.warn(e); } instanz = null; }
     pane.innerHTML = '<div class="g-mg" id="g-mg"></div>';
     var ziel = pane.firstChild;
@@ -5650,6 +5805,18 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
       zeitzone: daten.zeitzone || 'auto'
     });
     schluessel = neu;
+    bildBenennen(ziel, daten);
+  }
+
+  // VoiceOver: Das Diagramm ist eine Zeichnung ohne Text. Der Behälter, in den der Baustein sie bei jedem Zeichnen neu legt,
+  // bekommt Rolle und Namen; die Werte zur gewählten Zeit stehen lesbar in der Fahne darüber (Durchsicht 09.12.2026, Fund 8).
+  function bildBenennen(ziel, daten) {
+    var w = ziel.querySelector('.mg-svgwrap'); if (!w) return;
+    var heute = daten.tage.filter(function (t) { return t.istHeute; })[0];
+    w.setAttribute('role', 'img');
+    w.setAttribute('aria-label', 'Wetterkurven für ' + daten.ort.name + ', Stunde für Stunde über mehrere Tage' +
+      (heute && heute.tmin != null && heute.tmax != null ? '; heute ' + Math.round(heute.tmin) + ' bis ' + Math.round(heute.tmax) + ' Grad' : '') +
+      '. Die Werte zur gewählten Zeit stehen darüber; Wischen verschiebt die Zeit.');
   }
 
   function zeichnen(pane, daten) {
@@ -5803,7 +5970,7 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
     var nx = lons.length, ny = lats.length, zeiten = liste[0].hourly.time, nt = zeiten.length;
     var namen = { temp: 'temperature_2m', regen: 'precipitation', code: 'weather_code', tag: 'is_day', wind: 'wind_speed_10m', dir: 'wind_direction_10m', wolken: 'cloud_cover', druck: 'pressure_msl', sonne: 'sunshine_duration' };
     var felder = {}, k;
-    for (k in namen) felder[k] = new Float32Array(nx * ny * nt);
+    for (k in namen) felder[k] = new Float32Array(nx * ny * nt).fill(NaN);   // Punkte, die in der Antwort fehlen, sind Lücken (NaN), nicht 0
     for (var p = 0; p < liste.length && p < nx * ny; p++) {
       var h = liste[p].hourly;
       for (k in namen) {
