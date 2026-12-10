@@ -1400,16 +1400,12 @@ a.eintrag > span { color: var(--akzent); }
 #wetter-liebling:empty { display: none; }   /* der Reiter ist eine Flex-Spalte mit Abstand und Rand: leer keine Lücke */
 .li-band { display: block; width: 100%; padding: 0; text-align: left; border-radius: var(--r-kachel); transition: opacity var(--dauer) var(--ease), transform var(--dauer) var(--ease); }
 button.li-band:active { opacity: .6; transform: scale(.98); }
-.li-skeleton { height: 150px; }
-/* Mehrere Lieblingskameras: nebeneinander, seitlich rollen mit Einrasten; Punkte oben in der Mitte zeigen die Stelle */
-#wetter-liebling { position: relative; }
+.li-skeleton { height: 190px; }
+/* Mehrere Lieblingskameras: nebeneinander, seitlich rollen mit Einrasten (seit 09.12.2026 ohne Punkte im Bild) */
 .li-reihe { display: flex; gap: var(--s3); overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; border-radius: var(--r-kachel); }
 .li-reihe::-webkit-scrollbar { display: none; }
 .li-reihe .li-band { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; }
-.li-punkte { position: absolute; top: var(--s2); left: 50%; transform: translateX(-50%); display: flex; gap: 6px; padding: 5px 8px; border-radius: 999px; background: rgba(0,0,0,.5); pointer-events: none; }
-.li-punkte i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.45); }
-.li-punkte i.an { background: #fff; }
-.li-band .li-rahmen { aspect-ratio: auto; height: 150px; }
+.li-band .li-rahmen { aspect-ratio: auto; height: 190px; }
 .li-rahmen.is-laden img { opacity: 0; }
 .li-rahmen img { transition: opacity var(--dauer) var(--ease); }
 .li-rahmen.ohne-bild { background: var(--fuellung); }
@@ -7085,7 +7081,7 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
 
 /* ---- js/lieblingskamera.js ---- */
 /* WetterPro Mannheim – Lieblingskameras: Kamerabilder als Band im Reiter „Wetter“, gewählt unter Einstellungen → Lieblingskameras.
-   Mehrere Kameras stehen nebeneinander und lassen sich seitlich durchwischen (Rollen mit Einrasten, Punkte zeigen die Stelle).
+   Mehrere Kameras stehen nebeneinander und lassen sich seitlich durchwischen (Rollen mit Einrasten; seit 09.12.2026 ohne Punkte im Bild).
    Liste, Alter und Detail kommen vom Webcam-Modul (WP.webcams); gemerkt werden nur die Kennungen unter „lieblingskamera“,
    in der Reihenfolge der Wahl (bis 07.12.2026 eine einzelne Kennung als Text – gilt weiter).
    Ist eine Kamera nicht (mehr) in der Liste, z. B. weil Privat aus ist, fehlt ihr Band und die Wahl bleibt gespeichert. */
@@ -7114,18 +7110,17 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
   }
   var nr = 0, stelle = '';   // stelle: Kennung der zuletzt sichtbaren Kamera, damit Auffrischen nicht zur ersten zurückspringt
   function sichtbarNr(reihe) { return reihe.clientWidth ? Math.round(reihe.scrollLeft / reihe.clientWidth) : 0; }
-  function punkte(ziel, reihe) {
+  function merkeStelle(reihe) {
     var i = sichtbarNr(reihe), b = reihe.querySelectorAll('.li-band');
-    if (!reihe.clientWidth) return;   // Reiter verborgen: Stelle und Punkte nicht anfassen
+    if (!reihe.clientWidth) return;   // Reiter verborgen: Stelle nicht anfassen
     if (b[i]) stelle = b[i].dataset.liebling;
-    ziel.querySelectorAll('.li-punkte i').forEach(function (p, n) { p.classList.toggle('an', n === i); });
   }
-  // Zur gemerkten Kamera rollen (nach einem Neubau, auch wenn er bei verborgenem Reiter geschah) und die Punkte setzen
-  function zurStelle(ziel, reihe) {
+  // Zur gemerkten Kamera rollen (nach einem Neubau, auch wenn er bei verborgenem Reiter geschah)
+  function zurStelle(reihe) {
     if (!reihe.clientWidth) return;
     var b = reihe.querySelectorAll('.li-band'), wo = [].map.call(b, function (x) { return x.dataset.liebling; }).indexOf(stelle);
     if (wo >= 0 && wo !== sichtbarNr(reihe)) reihe.scrollLeft = b[wo].offsetLeft - reihe.offsetLeft;
-    punkte(ziel, reihe);
+    merkeStelle(reihe);
   }
   function fuellen() {
     var ziel = document.getElementById('wetter-liebling');
@@ -7145,12 +7140,11 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
           var a = WP.webcams.alter(k, d.status), alt = ziel.querySelectorAll('[data-liebling]')[i];
           if (a) { alt.querySelector('.wc-alter').textContent = a.text; alt.querySelector('.ampel').className = 'ampel ' + a.ampel; }
         });
-        if (ks.length > 1) zurStelle(ziel, ziel.querySelector('.li-reihe'));
+        if (ks.length > 1) zurStelle(ziel.querySelector('.li-reihe'));
         return;
       }
       ziel.innerHTML = '<div class="li-reihe"' + (ks.length > 1 ? ' role="group" aria-label="Lieblingskameras, seitlich wischen"' : '') + '>' +
-        ks.map(function (k) { return bandHtml(k, d.status); }).join('') + '</div>' +
-        (ks.length > 1 ? '<div class="li-punkte" aria-hidden="true">' + ks.map(function () { return '<i></i>'; }).join('') + '</div>' : '');
+        ks.map(function (k) { return bandHtml(k, d.status); }).join('') + '</div>';
       var reihe = ziel.querySelector('.li-reihe');
       [].forEach.call(reihe.querySelectorAll('.li-band'), function (b, i) {
         var k = ks[i], rahmen = b.querySelector('.li-rahmen'), img = b.querySelector('img');
@@ -7159,9 +7153,8 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
         img.addEventListener('error', function () { img.remove(); rahmen.classList.remove('is-laden'); rahmen.classList.add('ohne-bild'); });
       });
       if (ks.length > 1) {
-        var wo = ks.map(function (k) { return k.id; }).indexOf(stelle);
-        zurStelle(ziel, reihe);
-        reihe.addEventListener('scroll', function () { punkte(ziel, reihe); }, { passive: true });
+        zurStelle(reihe);
+        reihe.addEventListener('scroll', function () { merkeStelle(reihe); }, { passive: true });
       }
     }, function () { if (meinNr === nr && ziel.querySelector('.li-skeleton')) ziel.innerHTML = ''; });
   }
