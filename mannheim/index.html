@@ -7342,10 +7342,11 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
     });
   }
   // LUBW: aktueller 30-Minuten-Wert je Station, Kennung wie in der Stationsliste (luft-debw005 -> debw005); Wind in m/s
+  // „&id=“ muss dabei sein (leer genügt): ohne ihn antwortet die LUBW seit etwa 07.12.2026 nur mit {"_s":false}
   function lubwHolen() {
     var felder = Object.keys(LUBW_FELDER), geladen = 0;
     return Promise.all(felder.map(function (f) {
-      return json(LUBW + LUBW_FELDER[f]).then(function (j) {
+      return json(LUBW + LUBW_FELDER[f] + '&id=').then(function (j) {
         var zeilen = ((j || {}).table || {}).data; if (!Array.isArray(zeilen)) return;
         // Tabelle geladen: alte Werte dieser Messgröße gelten nicht mehr, auch wenn eine Station gerade keinen aktuellen Wert hat
         Object.keys(lubw).forEach(function (id) { delete lubw[id][f]; });
@@ -7549,7 +7550,7 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
 
 /* ---- js/stationskarte.js ---- */
 /* WetterPro Mannheim – Reiter „Stationen“, Ansicht „Karte“: alle Messstellen der Region auf einer Karte.
-   Start-Ausschnitt: gut 21 km um die Stadtmitte in jede Richtung. Stationen der Liste (stationen.js) als Marke mit ihrem Messwert, Tippen öffnet
+   Start-Ausschnitt: Schönau/Waldhof in Zoomstufe 13,5 (Stephans Vorgabe 10.12.2026). Stationen der Liste (stationen.js) als Marke mit ihrem Messwert, Tippen öffnet
    ein Blatt mit der Kachel der Station. Dazu das Klimamessnetz der Stadt Mannheim als Punkte: klimasensoren.json neben index.html
    (online.py aus config/mannheim-klimasensoren.json, erzeugt von klimasensoren-holen.py). Die Stadt erlaubt 30 Abrufe je Stunde und
    hat kein CORS, deshalb kommen die Werte eines Sensors erst beim Antippen und über den Bildspeicher (/stationen/klima?id=).
@@ -7560,7 +7561,7 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
   var esc = function (s) { return WP.esc(s); };
 
   var KACHEL = 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', KACHEL_QUELLE = '© OpenStreetMap-Mitwirkende, SRTM © OpenTopoMap (CC-BY-SA)';
-  var UMKREIS = { lat: 0.19, lon: 0.292 };    // gut 21 km um die Stadtmitte in jede Richtung
+  var START = { lat: 49.5356, lon: 8.4762, zoom: 13.5 };   // Schönau/Waldhof, rund 3,5 km breit (Stephans Bildschirmfoto vom 10.12.2026)
   var KLIMA_NEU_MS = 10 * 60000;              // so lange hält auch der Bildspeicher die Werte eines Sensors
   var ARTEN = [['dwd', 'DWD'], ['luft', 'Luft und LUBW-Wetter'], ['pegel', 'Pegel'], ['metar', 'Flugwetter']];
 
@@ -7591,8 +7592,7 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
     el._skMap = map;                                   // für Tests und Fehlersuche erreichbar
     if (global.matchMedia && global.matchMedia('(hover: hover)').matches) L.control.zoom({ position: 'topright' }).addTo(map);
     L.tileLayer(KACHEL, { subdomains: 'abc', maxZoom: 17, crossOrigin: false }).addTo(map);
-    var m = WP.MANNHEIM;
-    map.fitBounds([[m.lat - UMKREIS.lat, m.lon - UMKREIS.lon], [m.lat + UMKREIS.lat, m.lon + UMKREIS.lon]], { animate: false });
+    map.setView([START.lat, START.lon], START.zoom, { animate: false });
     leinwand = L.canvas({ padding: 0.3, tolerance: 19 });   // tolerance: Trefferfläche je Punkt mindestens 44 px (kleinster Radius 3 + 19)
     punkte = L.layerGroup().addTo(map);
     marken = L.layerGroup().addTo(map);
