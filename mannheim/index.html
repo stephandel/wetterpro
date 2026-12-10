@@ -7914,6 +7914,9 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
 WP.start();
 // Service Worker: App-Hülle für den Start ohne Netz (nicht in der Artefakt-Fassung, dort fehlt sw.js)
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !/claude/.test(location.hostname)) {
+  // Neue Veröffentlichung: die Hülle kam eben noch aus dem Cache, also einmal neu laden, sobald der neue Service Worker übernimmt (nicht beim ersten Einrichten)
+  var swVorher = !!navigator.serviceWorker.controller, swNeuGeladen = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function () { if (!swVorher || swNeuGeladen) return; swNeuGeladen = true; location.reload(); });
   navigator.serviceWorker.register('sw.js').catch(function () {});
 }
 </script>
