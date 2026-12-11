@@ -6699,7 +6699,8 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
         return WP.worker.holen('/webcam/status').catch(function () { return { kameras: [] }; }).then(function (s) {
           var st = {};
           (s.kameras || []).forEach(function (k) { st[k.id] = { ms: Date.parse(k.letzterErfolg || ''), ergebnis: k.ergebnis, fehler: k.fehler }; });
-          return { kameras: j.kameras || [], status: st, privat: !!j.privat };
+          // Nur Kameras mit Bild: Kameras ohne Freigabe (kein live) stehen allein in der Linkliste, sonst gäbe es leere Kacheln „kein Bild“
+          return { kameras: (j.kameras || []).filter(function (k) { return k.live; }), status: st, privat: !!j.privat };
         });
       });
       stand = { zeit: Date.now(), v: v };
