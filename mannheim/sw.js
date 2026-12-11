@@ -1,9 +1,10 @@
 /* WetterPro Mannheim – Service Worker: Start ohne Netz.
    App-Hülle (Seite, Manifest, Symbole, konfig.js, Leaflet) wird beim Einrichten vorab gespeichert und danach aus dem Cache geliefert.
    Daten (config.json, stationen.json, Snapshot) immer zuerst aus dem Netz, der Cache nur als Rückfall ohne Netz.
-   Bilder, fremde Datenquellen und der Bildspeicher gehen nie durch den Cache.
+   Bilder, fremde Datenquellen und der Bildspeicher gehen nie durch den Cache (auch nicht die Windy-Liste /webcam/windy und die
+   Windy-Bilder: fremde Herkunft, die Bildadressen verfallen nach 10 Minuten).
    VERSION erneuern, damit Geräte die neue Hülle holen; online.py setzt beim Veröffentlichen den Bauzeitpunkt ein. */
-var VERSION = 'wpma-20261210-060157';
+var VERSION = 'wpma-20261211-064657';
 var HUELLE = ['./', 'manifest.webmanifest', 'js/konfig.js', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/favicon-32.png'];
 var LEAFLET = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';
 
