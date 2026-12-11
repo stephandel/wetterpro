@@ -36,6 +36,7 @@
       "betreiber": "Hi.Res.Cam (Heidelberg Marketing)",
       "lizenz": "keine Freigabe gefunden",
       "freigabe": "nur-link",
+      "windy": 1243133031,
       "takt_min": 15
     },
     {
@@ -52,6 +53,7 @@
       "betreiber": "Roundshot-Kamera, verbreitet über Tourispo/Windy/Windfinder",
       "lizenz": "Lizenznetz (Roundshot/Tourispo), nicht geprüft",
       "freigabe": "nur-link",
+      "windy": 1697033866,
       "takt_min": 15
     },
     {
@@ -68,6 +70,7 @@
       "betreiber": "Stadt Speyer (laut Tourispo), verbreitet über Tourispo-Netz",
       "lizenz": "Tourispo-Netz (Bilder auf cams.tourispo.com / archive.tourispo.com), Lizenz nicht geprüft",
       "freigabe": "nur-link",
+      "windy": 1186402124,
       "takt_min": 15
     },
     {
@@ -84,6 +87,7 @@
       "betreiber": "über Tourispo-Netz; Originalbetreiber unbekannt",
       "lizenz": "Tourispo-Netz, Lizenz nicht geprüft",
       "freigabe": "nur-link",
+      "windy": 1647243855,
       "takt_min": 15
     },
     {
@@ -148,6 +152,7 @@
       "betreiber": "Windy Webcams (Lizenznetz)",
       "lizenz": "API nur mit Schlüssel, Pflicht-Verlinkung, kein Archiv",
       "freigabe": "nur-link",
+      "windy": 1660493081,
       "takt_min": 15
     },
     {
@@ -164,6 +169,7 @@
       "betreiber": "Jürgen Scheuermann, Scheuermannwetter Meteo Nussloch (privat)",
       "lizenz": "keine Freigabe auf den abgerufenen Seiten",
       "freigabe": "nur-link",
+      "windy": 1391003822,
       "takt_min": 15
     },
     {
@@ -196,6 +202,7 @@
       "betreiber": "Stadt Neustadt an der Weinstraße (laut Meteopool id1788)",
       "lizenz": "nicht geprüft",
       "freigabe": "nur-link",
+      "windy": 1297530966,
       "takt_min": 15
     },
     {

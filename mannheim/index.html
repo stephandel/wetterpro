@@ -1295,7 +1295,14 @@ a.eintrag > span { color: var(--akzent); }
 .wc-schloss { position: absolute; right: var(--s1); top: var(--s1); width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: rgba(0,0,0,.62); color: #fff; }
 .wc-schloss .ic { width: 14px; height: 14px; }
 .wc-galerie.gross .wc-name { font-size: var(--fs-body); }
+/* Windy-Kachel oben in der Galerie (Link-Kamera mit Windy-Kennung): wie .wc-kachel, aber höchstens so breit, dass das Bild im
+   4:3-Rahmen nie über seine gelieferte Größe wächst (max-width im HTML = min(Bildbreite, Bildhöhe × 4/3)); schmaler als die Spalte: mittig */
+.wc-windy-oben { display: block; width: 100%; justify-self: center; min-height: var(--tap); border-radius: var(--r-kachel); color: inherit; text-decoration: none; transition: opacity var(--dauer) var(--ease), transform var(--dauer) var(--ease); }
+.wc-windy-oben:active { opacity: .6; transform: scale(.97); }
+.wc-windy-schild .ic { width: 12px; height: 12px; flex: none; }
 .wc-links .eintrag > span .ic { width: 17px; height: 17px; }
+/* Linkliste steckt in .wc-linkbox (wird neu gefüllt, wenn Windy-Kacheln oben stehen): Abstand wie ohne Hülle */
+.wc-linkbox > .band:first-child { padding-top: var(--s4); }
 /* Abschnitt „Windy“ (nur mit Code): wie die Galerie, aber jede Kachel höchstens so breit wie das gelieferte Bild (max-width im HTML),
    Rahmen im Seitenverhältnis des Bildes, damit nichts vergrößert oder beschnitten wird (Bedingung von Windy) */
 .wc-windy-galerie { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 6px; margin: 0 var(--s2); }
@@ -6675,7 +6682,10 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
    Teilen gibt es hier nicht: Webcam-Bilder gehören den Betreibern (derzeit keine freien Inhalte).
    Abschnitt „Windy“ (nur mit Code): /webcam/windy → { kameras: [{ id, name, ort, km, bild, bildBreite, bildHoehe, seite }], gueltigBis }.
    Bedingungen von Windy: Bilder direkt von der gelieferten Adresse, nie größer als geliefert, jedes Bild verlinkt auf die Windy-Seite,
-   Hinweis „Webcams provided by windy.com — add a webcam“. Die Bildadressen verfallen nach 10 Minuten: nach gueltigBis neu fragen. */
+   Hinweis „Webcams provided by windy.com — add a webcam“. Die Bildadressen verfallen nach 10 Minuten: nach gueltigBis neu fragen.
+   Link-Kameras aus config.json mit Feld „windy“ (Windy-Kennung) stehen, wenn Windy sie liefert, als Windy-Kachel oben in der Galerie
+   statt im Abschnitt „Windy“ und fehlen dann in der Linkliste. Gemischt wird nur beim Zeichnen der Galerie: WP.webcams.laden(),
+   Detail, Wischen, Karte, Graphs und Lieblingskamera kennen nur die Kameras des Bildspeichers. */
 (function (global) {
   'use strict';
   var WP = global.WP = global.WP || {};
@@ -6717,7 +6727,7 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
     // Aus der Karte geöffnet: erst die Liste holen, damit das Wischen zur nächsten Kamera die Galerie-Reihenfolge kennt
     oeffnen: function (k) { (letzte ? Promise.resolve() : WP.webcams.laden().then(function (d) { if (!letzte) letzte = d; })).catch(function () { }).then(function () { detail(k); }); }
   };
-  WP.bei('privat', function () { stand = { zeit: 0, v: null }; letzte = null; windy = { v: null, bis: 0 }; if (WP.zustand.reiter === 'webcams') zeichnen(); });   // letzte leeren: sonst wischt man von der Karte aus noch zu privaten Kameras
+  WP.bei('privat', function () { stand = { zeit: 0, v: null }; letzte = null; windy = { v: null, bis: 0 }; windyOben = []; if (WP.zustand.reiter === 'webcams') zeichnen(); });   // letzte leeren: sonst wischt man von der Karte aus noch zu privaten Kameras
   // Ortswechsel: „Nähe“ bezieht sich auf den gewählten Ort, deshalb neu sortieren
   WP.bei('daten', function () { var gal = pane && pane.querySelector('.wc-galerie'); if (gal && letzte && einst.sort === 'naehe') galerieFuellen(gal, letzte); });
 
@@ -6741,6 +6751,8 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
 
   // ---------- Reiter ----------
   var pane = null, nr = 0, letzte = null;
+  var konfigWebcams = [];   // Webcams aus config.json: Linkliste und Zuordnung Link-Kamera → Windy-Kennung
+  var windyOben = [];       // Windy-Kameras, die gerade oben in der Galerie stehen (je mit kurz, name und link = id der Link-Kamera)
   // Sortierung und Kachelgröße der Galerie, gemerkt unter „webcams“
   var SORT = [['neu', 'Neueste'], ['naehe', 'Nähe'], ['az', 'A–Z']];
   var einst = { sort: 'neu', gross: false };
@@ -6749,8 +6761,9 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
   function bezug() { var o = WP.zustand.ort; return (o && isFinite(o.lat) && isFinite(o.lon)) ? o : WP.MANNHEIM; }
   // Alter in ms für „Neueste“: Live-Kameras zählen als jetzt, Kameras ohne Bild ans Ende
   function alterMs(k, status) { if (!k.archiv) return 0; var s = status[k.id]; return (s && !isNaN(s.ms)) ? Math.max(0, Date.now() - s.ms) : Infinity; }
-  function sortiert(d) {
-    var b = bezug(), l = d.kameras.map(function (k) { return Object.assign({}, k, { km: (isFinite(k.lat) && isFinite(k.lon)) ? WP.entfernungKm(b, k) : Infinity }); });
+  // extra: Windy-Kacheln für die Galerie (ohne archiv, zählen bei „Neueste“ als live); Detail und Wischen rufen ohne extra auf
+  function sortiert(d, extra) {
+    var b = bezug(), l = d.kameras.concat(extra || []).map(function (k) { return Object.assign({}, k, { km: (isFinite(k.lat) && isFinite(k.lon)) ? WP.entfernungKm(b, k) : Infinity }); });
     var name = function (k) { return k.kurz || k.name || ''; };
     if (einst.sort === 'naehe') l.sort(function (x, y) { return x.km - y.km || name(x).localeCompare(name(y), 'de'); });
     else if (einst.sort === 'az') l.sort(function (x, y) { return name(x).localeCompare(name(y), 'de'); });
@@ -6761,8 +6774,9 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
     return '<div class="wc-leiste">' + seg('wc-sort', einst.sort, SORT, 'Sortierung der Webcams') +
       '<button type="button" class="wc-gross" data-wc-gross aria-pressed="' + einst.gross + '" aria-label="Große Bilder, eine Spalte">' + WP.icons.breit + '</button></div>';
   }
-  function linksHtml(liste) {
-    var l = (liste || []).filter(function (w) { return w.freigabe === 'nur-link' && /^https:\/\//.test(w.seite || ''); });
+  // ohne: ids von Link-Kameras, die gerade als Windy-Kachel oben stehen (keine Dublette)
+  function linksHtml(liste, ohne) {
+    var l = (liste || []).filter(function (w) { return w.freigabe === 'nur-link' && /^https:\/\//.test(w.seite || '') && (ohne || []).indexOf(w.id) < 0; });
     if (!l.length) return '';
     return '<div class="band">Weitere Webcams der Region</div><div class="zeile-liste wc-links">' + l.map(function (w) {
       return '<a class="eintrag" href="' + esc(w.seite) + '" target="_blank" rel="noopener"><div>' + esc(w.kurz || w.name) + '<small>' + esc(w.ort || '') + (w.blick ? ' · ' + esc(w.blick) : '') + '</small></div><span>' + WP.icons.extern + '</span></a>';
@@ -6778,10 +6792,30 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
       '<span class="wc-band"><i class="ampel ' + (a ? a.ampel : 'grau') + '"></i><span class="wc-alter">' + (a ? esc(a.text) : 'Live') + '</span></span></span>' +
       (k.privat ? '<span class="wc-schloss" title="Privat">' + WP.icons.schloss + '</span>' : '') + '</span></button>';
   }
-  // Galerie aus den geladenen Daten füllen (auch nach Umsortieren, ohne neuen Abruf)
+  // Windy-Kachel oben: Link zur Windy-Seite statt Detail, Kurzname aus config.json, Schild „Windy“ statt Ampel und Alter.
+  // Windy-Bedingung „nie größer als geliefert“: der Rahmen ist 4:3 mit object-fit: cover, deshalb Kachel höchstens
+  // min(Bildbreite, Bildhöhe × 4/3) breit (400 × 224 → 298 px); so wird das Bild nur verkleinert oder beschnitten, nie vergrößert
+  function windyObenHtml(k) {
+    var b = Math.round(+k.bildBreite), h = Math.round(+k.bildHoehe), max = Math.floor(Math.min(b, h * 4 / 3));
+    var km = (einst.sort === 'naehe' && isFinite(k.km)) ? WP.dez(k.km, k.km < 10 ? 1 : 0) + ' km' : '';
+    return '<a class="wc-windy-oben" data-windy="' + esc(k.id) + '" href="' + esc(k.seite) + '" target="_blank" rel="noopener" style="max-width:' + max + 'px" aria-label="' + esc(k.name) + (km ? ', ' + esc(km) : '') + ', bei Windy öffnen">' +
+      '<span class="wc-rahmen"><img loading="lazy" decoding="async" alt="" width="' + b + '" height="' + h + '" src="' + esc(k.bild) + '">' +
+      '<span class="wc-unten"><span class="wc-name">' + esc(k.kurz) + (km ? '<span class="wc-km">' + esc(km) + '</span>' : '') + '</span>' +
+      '<span class="wc-band wc-windy-schild">Windy' + WP.icons.extern + '</span></span></span></a>';
+  }
+  // Galerie aus den geladenen Daten füllen (auch nach Umsortieren, ohne neuen Abruf); Windy-Kacheln oben kommen aus windyOben dazu
   function galerieFuellen(gal, d) {
     gal.classList.toggle('gross', einst.gross);
-    gal.innerHTML = sortiert(d).map(function (k) { return kachelHtml(k, d.status); }).join('');
+    gal.innerHTML = sortiert(d, windyOben).map(function (k) { return k.windyId ? windyObenHtml(k) : kachelHtml(k, d.status); }).join('');
+    // Kaputtes oder abgelaufenes Windy-Bild: Kachel weg (auch beim Umsortieren), Kamera wieder in der Linkliste; Liste abgelaufen → neu holen
+    gal.querySelectorAll('.wc-windy-oben img').forEach(function (img) {
+      img.addEventListener('error', function () {
+        var a = img.closest('.wc-windy-oben'); if (!a) return;
+        windyOben = windyOben.filter(function (w) { return w.id !== a.dataset.windy; });
+        a.remove(); linksAbgleichen(); windyHinweisAbgleichen();
+        if (Date.now() >= windy.bis) windyZeichnen();
+      });
+    });
     gal.querySelectorAll('.wc-kachel').forEach(function (b) {
       var k = d.kameras.filter(function (x) { return x.id === b.dataset.kamera; })[0];
       b.addEventListener('click', function () { detail(k); });
@@ -6815,12 +6849,13 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
     var oben = '<div class="wc-oben"></div>';
     WP.konfig().then(function (konfig) {
       if (meinNr !== nr) return;
-      var links = linksHtml(konfig.webcams);
+      konfigWebcams = konfig.webcams || [];
       if (!WP.worker.adresse()) {
-        pane.innerHTML = WP.leer('Bildspeicher noch nicht eingerichtet', 'Sobald der Bildspeicher läuft, stehen hier die Webcams der Region mit Film, Tagesübersicht und Rückblick.') + links;
+        pane.innerHTML = WP.leer('Bildspeicher noch nicht eingerichtet', 'Sobald der Bildspeicher läuft, stehen hier die Webcams der Region mit Film, Tagesübersicht und Rückblick.') + linksHtml(konfigWebcams);
         return;
       }
-      pane.innerHTML = oben + leisteHtml() + '<div class="wc-galerie' + (einst.gross ? ' gross' : '') + '" aria-busy="true">' + '<div class="wc-kachel skeleton"></div><div class="wc-kachel skeleton"></div>' + '</div><div class="wc-stand"></div><div class="wc-windy"></div>' + links;
+      pane.innerHTML = oben + leisteHtml() + '<div class="wc-galerie' + (einst.gross ? ' gross' : '') + '" aria-busy="true">' + '<div class="wc-kachel skeleton"></div><div class="wc-kachel skeleton"></div>' + '</div><div class="wc-stand"></div><div class="wc-windy"></div>' +
+        '<div class="wc-linkbox">' + linksHtml(konfigWebcams, windyOben.map(function (w) { return w.link; })) + '</div>';
       letzte = null;
       windyZeichnen();
       WP.webcams.laden().then(function (d) {
@@ -6829,6 +6864,7 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
         if (!d.kameras.length) {
           pane.querySelector('.wc-leiste').remove(); pane.querySelector('.wc-stand').remove();
           gal.outerHTML = WP.leer('Noch keine freigegebenen Webcams', WP.privat.code() ? 'Der Bildspeicher hat gerade keine Kameras.' : 'Mit dem Code unter Einstellungen → Privat erscheinen die privaten Kameras.');
+          windyZeichnen();   // ohne Galerie stehen alle Windy-Kameras im Abschnitt „Windy“
           return;
         }
         gal.removeAttribute('aria-busy');
@@ -6844,6 +6880,7 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
         if (leiste) leiste.remove();
         var st = pane.querySelector('.wc-stand'); if (st) st.remove();
         gal.outerHTML = WP.leer('Webcams gerade nicht verfügbar', text, '<button type="button" class="button leise" data-wc-nochmal>Erneut versuchen</button>');
+        windyZeichnen();   // ohne Galerie stehen alle Windy-Kameras im Abschnitt „Windy“
         var n = pane.querySelector('[data-wc-nochmal]'); if (n) n.addEventListener('click', function () { WP.webcams.laden(true); zeichnen(); });
       });
     });
@@ -6875,29 +6912,62 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
       '<span class="wc-band">' + (km ? '<span class="wc-km">' + esc(km) + '</span>' : '') + WP.icons.extern + '</span></span></span></a>';
   }
   function windyZeile(box, text) { box.innerHTML = '<p class="hinweis wc-windy-fehler" role="status">' + esc(text) + '</p>'; }
+  // Pflicht-Hinweis unter dem Abschnitt, solange irgendwo ein Windy-Bild steht (oben in der Galerie oder im Abschnitt)
+  function windyHinweisAbgleichen() {
+    var box = pane && pane.querySelector('.wc-windy'); if (!box) return;
+    var da = !!pane.querySelector('.wc-windy-oben, .wc-windy-kachel:not(.skeleton)'), h = box.querySelector('.wc-windy-hinweis');
+    if (da && !h) box.insertAdjacentHTML('beforeend', '<p class="wc-windy-hinweis">' + WINDY_HINWEIS + '</p>');
+    else if (!da && h) h.remove();
+  }
+  // Linkliste ohne die Kameras, die gerade oben als Windy-Kachel stehen
+  function linksAbgleichen() {
+    var box = pane && pane.querySelector('.wc-linkbox'); if (!box) return;
+    box.innerHTML = linksHtml(konfigWebcams, windyOben.map(function (w) { return w.link; }));
+  }
+  function windyObenSetzen(oben) {
+    windyOben = oben;
+    var gal = pane && pane.querySelector('.wc-galerie');
+    if (gal && letzte) galerieFuellen(gal, letzte);
+    linksAbgleichen(); windyHinweisAbgleichen();
+  }
   function windyZeichnen() {
     var box = pane && pane.querySelector('.wc-windy'); if (!box) return;
-    if (!WP.privat.code()) { box.innerHTML = ''; return; }
+    if (!WP.privat.code()) { box.innerHTML = ''; windyObenSetzen([]); return; }
     var m = ++wnr;
-    if (!box.querySelector('.wc-windy-galerie')) box.innerHTML = '<div class="band">Windy</div><div class="wc-windy-galerie" aria-busy="true"><div class="wc-windy-kachel skeleton"></div></div>';
+    if (!box.querySelector('.wc-windy-galerie, .wc-windy-hinweis')) box.innerHTML = '<div class="band">Windy</div><div class="wc-windy-galerie" aria-busy="true"><div class="wc-windy-kachel skeleton"></div></div>';
     windyLaden().then(function (d) {
       if (m !== wnr || !box.isConnected) return;
       var l = (d.kameras || []).filter(function (k) { return /^https:\/\//.test(k.bild || '') && /^https:\/\//.test(k.seite || '') && +k.bildBreite > 0 && +k.bildHoehe > 0; });
-      if (!l.length) { windyZeile(box, 'Windy meldet gerade keine Webcams im Umkreis von 30 km.'); return; }
-      box.innerHTML = '<div class="band">Windy</div><div class="wc-windy-galerie">' + l.map(windyKachelHtml).join('') + '</div>' +
-        '<p class="wc-windy-hinweis">' + WINDY_HINWEIS + '</p>';
-      var gal = box.querySelector('.wc-windy-galerie');
-      // Kaputtes oder abgelaufenes Bild: Kachel weg statt zerbrochenem Bild; ist die Liste abgelaufen, neu holen
-      gal.querySelectorAll('img').forEach(function (img) {
-        img.addEventListener('error', function () {
-          var a = img.closest('.wc-windy-kachel'); if (a) a.remove();
-          if (Date.now() >= windy.bis) windyZeichnen();
-          else if (!gal.querySelector('.wc-windy-kachel')) windyZeile(box, 'Windy-Bilder gerade nicht verfügbar.');
-        });
+      // Link-Kameras mit Windy-Kennung: oben in der Galerie (nur wenn es sie gibt), dann nicht noch einmal im Abschnitt
+      var zu = {};
+      konfigWebcams.forEach(function (w) { if (w.windy) zu[String(w.windy)] = w; });
+      var oben = !pane.querySelector('.wc-galerie') ? [] : l.filter(function (k) { return zu[String(k.windyId)]; }).map(function (k) {
+        var w = zu[String(k.windyId)];
+        return Object.assign({}, k, { kurz: w.kurz || w.name || k.name, name: w.name || k.name, link: w.id, lat: isFinite(k.lat) ? k.lat : w.lat, lon: isFinite(k.lon) ? k.lon : w.lon });
       });
+      var unten = l.filter(function (k) { return !oben.some(function (o) { return o.id === k.id; }); });
+      if (!l.length) windyZeile(box, 'Windy meldet gerade keine Webcams im Umkreis von 30 km.');
+      else if (!unten.length) box.innerHTML = '';
+      else {
+        box.innerHTML = '<div class="band">Windy</div><div class="wc-windy-galerie">' + unten.map(windyKachelHtml).join('') + '</div>';
+        var gal = box.querySelector('.wc-windy-galerie');
+        // Kaputtes oder abgelaufenes Bild: Kachel weg statt zerbrochenem Bild; ist die Liste abgelaufen, neu holen
+        gal.querySelectorAll('img').forEach(function (img) {
+          img.addEventListener('error', function () {
+            var a = img.closest('.wc-windy-kachel'); if (a) a.remove();
+            if (Date.now() >= windy.bis) windyZeichnen();
+            else if (!gal.querySelector('.wc-windy-kachel')) {
+              if (windyOben.length) box.innerHTML = ''; else windyZeile(box, 'Windy-Bilder gerade nicht verfügbar.');
+              windyHinweisAbgleichen();
+            }
+          });
+        });
+      }
+      windyObenSetzen(oben);   // füllt die Galerie neu, gleicht Linkliste und Hinweis ab
     }, function (e) {
       if (m !== wnr || !box.isConnected) return;
       windyZeile(box, e.status === 503 ? 'Windy-Webcams sind im Bildspeicher noch nicht eingerichtet.' : 'Windy-Webcams gerade nicht verfügbar.');
+      windyObenSetzen([]);
     });
   }
   // Zurück in der App: abgelaufene Windy-Liste neu holen (die Bildadressen gelten nur kurz)
