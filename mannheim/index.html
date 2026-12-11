@@ -1310,6 +1310,13 @@ a.eintrag > span { color: var(--akzent); }
 .wc-windy-kachel:active { opacity: .6; transform: scale(.97); }
 .wc-windy-kachel.skeleton { aspect-ratio: 16 / 9; }
 .wc-windy-kachel .wc-band .wc-km { display: inline; opacity: 1; }
+/* Name (gekürzt, js windyKurz) und Ort je genau eine Zeile, zu lang endet mit „…“; der volle Name steht im title und aria-label */
+.wc-windy-kachel .wc-name { display: block; }
+.wc-windy-kachel .wc-name-text, .wc-windy-kachel .wc-ort { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* Im Abschnitt „Windy“ steht das Entfernungs-Schild oben rechts, damit der Name die ganze Kachelbreite hat (echte Namen sind lang) */
+.wc-windy-galerie .wc-windy-kachel .wc-unten { top: 0; background: linear-gradient(to top, rgba(0,0,0,.72), rgba(0,0,0,.35) 26%, rgba(0,0,0,0) 46%); }
+.wc-windy-galerie .wc-windy-kachel .wc-band { position: absolute; top: var(--s1); right: var(--s1); }
+.wc-windy-kachel .wc-ort { font-size: var(--fs-caption); font-weight: 500; opacity: .85; }
 .wc-windy-kachel .wc-band .ic { width: 14px; height: 14px; flex: none; }
 .wc-windy-hinweis { margin: var(--s2) calc(var(--rand) + var(--s2)) 0; font-size: var(--fs-body); color: var(--label); line-height: 1.4; }
 /* Links bleiben im Satz; senkrechter Innenabstand vergrößert nur die Tippfläche auf 44 pt, nicht die Zeile */
@@ -1348,6 +1355,22 @@ a.eintrag > span { color: var(--akzent); }
 .wm-schloss .ic { width: 11px; height: 11px; }
 .wm-link { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; background: radial-gradient(circle, var(--marke) 0 12px, #fff 12.5px 14px, transparent 14.5px); color: #fff; }
 .wm-link .ic { width: 14px; height: 14px; }
+/* Windy-Kamera (nur mit Code): heller Punkt mit Ring und „W“ – umgekehrt zum Nur-Link-Pin, Tippfläche 44 pt */
+.wm-windy { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; background: radial-gradient(circle, #fff 0 11px, var(--marke) 11.5px 14px, transparent 14.5px); color: var(--marke); font-size: 12px; font-weight: 800; line-height: 1; }
+/* Popup einer Windy-Kamera: Name, Bild (Breite im HTML, nie größer als geliefert), Ort, darunter klein der Pflicht-Hinweis */
+.wm-windy-popup .leaflet-popup-content-wrapper, .wm-windy-popup .leaflet-popup-tip { background: var(--bg-2, #fff); color: var(--label, #000); }
+.wm-windy-popup .leaflet-popup-content-wrapper { border-radius: var(--r-kachel); }
+.wm-windy-popup .leaflet-popup-content { margin: 12px; }
+.wm-windy-popup a.leaflet-popup-close-button { width: 32px; height: 32px; font-size: 22px; line-height: 30px; color: var(--label-2, #666); }
+.wm-windy-pop { display: flex; flex-direction: column; gap: 6px; }
+.wm-windy-name { padding-right: 18px; font-size: var(--fs-subhead); font-weight: 600; line-height: 1.25; }
+.wm-windy-bild { display: block; line-height: 0; border-radius: 8px; overflow: hidden; }
+.wm-windy-bild img { display: block; max-width: 100%; height: auto; }
+.wm-windy-ort { font-size: var(--fs-caption); color: var(--label-2); }
+.wm-windy-ohne { display: flex; align-items: center; min-height: var(--tap); font-size: var(--fs-subhead); }
+.wm-windy-pop .wm-windy-hinweis { margin: 0; font-size: var(--fs-caption); line-height: 1.4; color: var(--label-2); }   /* .wm-windy-pop: schlägt die Absatz- und Linkfarbe aus leaflet.css */
+.wm-windy-pop .wm-windy-hinweis a, .wm-windy-pop .wm-windy-ohne { color: var(--akzent); text-decoration: none; }
+.wm-windy-pop .wm-windy-hinweis a { white-space: nowrap; }
 .wk .wk-knopf.wk-webcams, .wk .wk-knopf.wk-fremd {
   flex: none; width: auto; padding: 0 var(--s3) 0 var(--s2); border-radius: var(--r-chip);
   display: inline-flex; align-items: center; gap: var(--s1); background: transparent; color: var(--label);
@@ -6903,12 +6926,70 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
     }, function () { if (windy === w) windy = { v: null, bis: 0 }; });
     return v;
   }
+  // Für die Karte (js/karten.js): dieselbe Liste, derselbe Hinweis; nur Einträge mit Bild, Windy-Seite und Größe taugen für eine Kachel
+  function windyBrauchbar(k) { return /^https:\/\//.test(k.bild || '') && /^https:\/\//.test(k.seite || '') && +k.bildBreite > 0 && +k.bildHoehe > 0; }
+  // Kurzname für die Kachel (rein, ohne Seiteneffekte): Windy-Namen tragen oft den Ort doppelt („Mannheim: Wasserturm“ mit ort „Mannheim“)
+  // und Füllwörter („Webcam“). Weg fallen: Füllwörter, der Ort am Anfang eines Namensteils (vor „:“, „›“, „ - “, „,“ oder Leerzeichen; auch
+  // „Ludwigshafen“ für ort „Ludwigshafen am Rhein“) und der Ort am Ende nach Trennzeichen oder in Klammern. Bleibt nichts übrig, gilt die
+  // Stufe davor. Der volle Name bleibt in title und aria-label.
+  var FUELL = /(^|[\s(\-–:›,/])(?:live[\s-]?)?(?:web[\s-]?cams?|webkamera|live[\s-]?cams?)(?=$|[\s)\-–:›,/])/gi;
+  var TRENN = /^[\s:›»|,/\-–]+|[\s:›»|,/\-–]+$/g;
+  function windyKurz(name, ort) {
+    var glatt = function (s) { return s.replace(/\(\s*\)/g, ' ').replace(/\s+/g, ' ').replace(TRENN, '').trim(); };
+    var voll = glatt(String(name || '')), o = String(ort || '').replace(/\s+/g, ' ').trim(), ol = o.toLowerCase();
+    var n = glatt(voll.replace(FUELL, '$1'));
+    if (n.length < 2) n = voll;
+    if (!ol) return n;
+    // Ort am Anfang eines Namensteils (Namensanfang oder nach „:“/„›“), gefolgt von Trennzeichen oder Leerzeichen – „Mannheimer …“ bleibt
+    var ohne = n.split(/(\s*[:›»]\s*)/).map(function (t, i) {
+      if (i % 2 || t.toLowerCase().indexOf(ol) !== 0 || !/^[\s,|/\-–]/.test(t.slice(o.length))) return t;
+      return glatt(t.slice(o.length)) || t;
+    }).join('');
+    // Kopf vor dem ersten „:“/„›“ ist allein der Ort (Windy-Muster „Ort: Titel“)
+    var kopf = /^(.+?)\s*[:›»]\s*(.+)$/.exec(ohne);
+    if (kopf && (kopf[1].toLowerCase() === ol || ol.indexOf(kopf[1].toLowerCase() + ' ') === 0)) ohne = kopf[2];
+    // Ort am Ende nach Trennzeichen („Rheinbrücke - Mannheim“) oder in Klammern („Wasserturm (Mannheim)“)
+    var ende = new RegExp('(?:\\s*[,:/|]\\s*|\\s+[-–]\\s+|\\s*\\(\\s*)' + o.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*\\)?$', 'i');
+    ohne = glatt(ohne.replace(ende, ''));
+    return ohne.length >= 2 ? ohne : n;
+  }
+  // Beide Zeilen einer Kachel aus dem echten Windy-Muster „Ort › Himmelsrichtung: Titel“ (rein): oben der Titel (ohne Ort, sonst der Ort),
+  // darunter Ort und Richtung. Windy liefert als Ort manchmal „unknown“ – dann gilt der Kopf des Namens als Ort, „unknown“ steht nie da.
+  var RICHTUNG = /^(.+?)\s*›\s*((?:Nord|Süd)(?:ost|west)?en|Osten|Westen)\s*(?::\s*(.*))?$/i;
+  function windyZeilen(name, ort) {
+    var voll = String(name || '').replace(/\s+/g, ' ').trim(), o = String(ort || '').replace(/\s+/g, ' ').trim();
+    if (/^unknown$/i.test(o)) o = '';
+    var drin = function (text, teil) { return !!teil && text.toLowerCase().indexOf(teil.toLowerCase()) >= 0; };
+    var m = RICHTUNG.exec(voll), kurz, unter = [];
+    if (m) {
+      var titel = (m[3] || '').replace(TRENN, '').trim();
+      if (/^(north|south|east|west)$/i.test(titel)) titel = '';
+      if (!o) o = m[1];
+      kurz = titel ? windyKurz(titel, o) : m[1];
+      if (!drin(kurz, o)) unter.push(o);
+      unter.push(m[2]);
+    } else {
+      var kopf = /^(.+?)\s*:\s*(.+)$/.exec(voll);
+      if (!o && kopf) o = kopf[1];
+      kurz = windyKurz(voll, o);
+      if (o && /Deutschland$/i.test(kurz)) kurz = o;   // „Mannheim: Baden-Württemberg, Deutschland“ sagt nur das Land
+      if (!drin(kurz, o)) unter.push(o);
+    }
+    return { kurz: kurz, unter: unter.filter(Boolean).join(' · ') };
+  }
+  WP.webcams.windyKurz = windyKurz;
+  WP.webcams.windyZeilen = windyZeilen;
+  WP.webcams.windy = windyLaden;
+  WP.webcams.windyBrauchbar = windyBrauchbar;
+  WP.webcams.WINDY_HINWEIS = WINDY_HINWEIS;
   function windyKachelHtml(k) {
     var b = Math.round(+k.bildBreite), h = Math.round(+k.bildHoehe), km = isFinite(k.km) ? WP.dez(k.km, k.km < 10 ? 1 : 0) + ' km' : '';
+    // Name gekürzt in einer Zeile; darunter Ort (wenn er nicht mehr im Kurznamen steht) und Himmelsrichtung
+    var z = windyZeilen(k.name, k.ort), kurz = z.kurz, ortZeile = z.unter;
     // Bild höchstens in Originalgröße: Kachel nie breiter als das Bild, Rahmen im Seitenverhältnis des Bildes
     return '<a class="wc-windy-kachel" data-windy="' + esc(k.id) + '" href="' + esc(k.seite) + '" target="_blank" rel="noopener" style="max-width:' + b + 'px" aria-label="' + esc(k.name) + (km ? ', ' + esc(km) : '') + ', bei Windy öffnen">' +
       '<span class="wc-rahmen" style="aspect-ratio:' + b + ' / ' + h + '"><img loading="lazy" decoding="async" alt="" width="' + b + '" height="' + h + '" src="' + esc(k.bild) + '">' +
-      '<span class="wc-unten"><span class="wc-name">' + esc(k.name) + '</span>' +
+      '<span class="wc-unten"><span class="wc-name"><span class="wc-name-text" title="' + esc(k.name) + '">' + esc(kurz) + '</span>' + (ortZeile ? '<span class="wc-ort">' + esc(ortZeile) + '</span>' : '') + '</span>' +
       '<span class="wc-band">' + (km ? '<span class="wc-km">' + esc(km) + '</span>' : '') + WP.icons.extern + '</span></span></span></a>';
   }
   function windyZeile(box, text) { box.innerHTML = '<p class="hinweis wc-windy-fehler" role="status">' + esc(text) + '</p>'; }
@@ -6937,7 +7018,7 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
     if (!box.querySelector('.wc-windy-galerie, .wc-windy-hinweis')) box.innerHTML = '<div class="band">Windy</div><div class="wc-windy-galerie" aria-busy="true"><div class="wc-windy-kachel skeleton"></div></div>';
     windyLaden().then(function (d) {
       if (m !== wnr || !box.isConnected) return;
-      var l = (d.kameras || []).filter(function (k) { return /^https:\/\//.test(k.bild || '') && /^https:\/\//.test(k.seite || '') && +k.bildBreite > 0 && +k.bildHoehe > 0; });
+      var l = (d.kameras || []).filter(windyBrauchbar);
       // Link-Kameras mit Windy-Kennung: oben in der Galerie (nur wenn es sie gibt), dann nicht noch einmal im Abschnitt
       var zu = {};
       konfigWebcams.forEach(function (w) { if (w.windy) zu[String(w.windy)] = w; });
@@ -7863,6 +7944,7 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
    beider Modi in einer Chip-Leiste: Tippen auf eine Ebene des anderen Modus baut die Karte in diesem Modus neu (Ebene vorgemerkt).
    Dazu die Grundkarte „Luftbild“ (Esri, per Chip umschaltbar, Relief bleibt darunter) und die Ebene „Webcams“ als Aufsatz: Marker mit Miniaturbild vom Bildspeicher, Zeitband „vor 6 Min.“ und Ampelpunkt
    (Vorbild alte WeatherPro); Tippen öffnet das Webcam-Detail. Nur-Link-Kameras als einfacher Pin, Tippen zeigt den Link.
+   Mit Code dazu die Windy-Kameras als Punkt „W“ (Liste aus js/webcams.js); Tippen öffnet ein Popup mit Bild, Link zu Windy und Hinweis.
    Eingebaut wird erst, wenn der Reiter sichtbar ist – eine verborgene Karte misst 0 Pixel. */
 (function (global) {
   'use strict';
@@ -7999,26 +8081,47 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
     if (!map || !global.L) return;
     if (!wmEbene) wmEbene = L.layerGroup();
     wmEbene.clearLayers();
+    map.closePopup();   // Windy-Popup gehört zur Ebene (aus, ohne Code, neu gebaut)
     map.off('zoomend', wmNeu);
     if (!webcamsAn) { map.removeLayer(wmEbene); return; }
     wmEbene.addTo(map);
     var ebene = wmEbene, lauf = ++wmLauf, punkte = [];
     wmNeu = function () { if (ebene === wmEbene && lauf === wmLauf) buendeln(map, ebene, punkte); };
     map.on('zoomend', wmNeu);
+    // Windy-Kennungen, die Windy gerade liefert: deren Link-Kamera (Feld „windy“ in config.json) steht schon als Windy-Punkt da
+    var windyDa = {};
+    var ohneDoppelte = function () { for (var i = punkte.length - 1; i >= 0; i--) if (punkte[i].windy && windyDa[punkte[i].windy]) punkte.splice(i, 1); };
     WP.konfig().then(function (konfig) {
       if (ebene !== wmEbene || lauf !== wmLauf) return;
       (konfig.webcams || []).filter(function (w) { return w.freigabe === 'nur-link' && isFinite(w.lat) && isFinite(w.lon); }).forEach(function (w) {
         var m = null;
-        punkte.push({ ll: L.latLng(w.lat, w.lon), marker: function () {
+        punkte.push({ ll: L.latLng(w.lat, w.lon), windy: w.windy ? String(w.windy) : '', marker: function () {
           if (m) return m;
-          m = L.marker([w.lat, w.lon], { icon: L.divIcon({ className: 'wm-mk', html: '<button type="button" class="wm-link" aria-label="Webcam ' + esc(w.kurz || w.name) + ' (Link)">' + WP.icons.kamera + '</button>', iconSize: [28, 28], iconAnchor: [14, 14] }), keyboard: false, zIndexOffset: 600 });
+          m = L.marker([w.lat, w.lon], { icon: L.divIcon({ className: 'wm-mk', html: '<button type="button" class="wm-link" data-link="' + esc(w.id) + '" aria-label="Webcam ' + esc(w.kurz || w.name) + ' (Link)">' + WP.icons.kamera + '</button>', iconSize: [28, 28], iconAnchor: [14, 14] }), keyboard: false, zIndexOffset: 600 });
           m.on('click', function () { linkBlatt(w); });
           return m;
         } });
       });
+      ohneDoppelte();
       wmNeu();
     });
     if (!WP.worker.adresse()) return;
+    // Windy-Kameras (nur mit Code): dieselbe Liste wie im Reiter Webcams (WP.webcams.windy, gilt bis gueltigBis); Fehler lassen die Karte, wie sie ist
+    if (WP.privat.code()) WP.webcams.windy().then(function (d) {
+      if (ebene !== wmEbene || lauf !== wmLauf) return;
+      (d.kameras || []).filter(function (k) { return WP.webcams.windyBrauchbar(k) && isFinite(k.lat) && isFinite(k.lon); }).forEach(function (k) {
+        windyDa[String(k.windyId)] = true;
+        var m = null;
+        punkte.push({ ll: L.latLng(k.lat, k.lon), marker: function () {
+          if (m) return m;
+          m = L.marker([k.lat, k.lon], { icon: L.divIcon({ className: 'wm-mk', html: '<button type="button" class="wm-windy" data-windy="' + esc(k.id) + '" aria-label="Windy-Webcam ' + esc(k.name) + '">W</button>', iconSize: [44, 44], iconAnchor: [22, 22] }), keyboard: false, zIndexOffset: 700 });
+          m.on('click', function () { windyPopup(map, k); });
+          return m;
+        } });
+      });
+      ohneDoppelte();
+      wmNeu();
+    }, function () { });
     WP.webcams.laden().then(function (d) {
       if (ebene !== wmEbene || lauf !== wmLauf) return;
       d.kameras.filter(function (k) { return isFinite(k.lat) && isFinite(k.lon) && k.live; }).forEach(function (k) {
@@ -8039,6 +8142,34 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
       });
       wmNeu();
     }, function () { });
+  }
+  // Popup einer Windy-Kamera: Name, Bild als Link auf die Windy-Seite, darunter klein der Pflicht-Hinweis.
+  // Bildadressen verfallen (gueltigBis): beim Öffnen die Liste fragen – gültig kommt sie ohne Abruf, abgelaufen wird sie neu geholt.
+  // Bild höchstens so groß wie geliefert und höchstens POP_BREITE breit, damit das Popup auch auf 320 pt ganz zu sehen ist.
+  var POP_BREITE = 240;
+  function windyPopup(map, alt) {
+    WP.webcams.windy().then(function (d) {
+      return (d.kameras || []).filter(function (k) { return k.id === alt.id && WP.webcams.windyBrauchbar(k); })[0] || null;
+    }, function () { return null; }).then(function (k) {
+      if (!map.getContainer().isConnected) return;
+      var b = k ? Math.min(Math.round(+k.bildBreite), POP_BREITE) : POP_BREITE, h = k ? Math.round(b * k.bildHoehe / k.bildBreite) : 0;
+      var seite = (k || alt).seite, name = (k || alt).name;
+      var html = '<div class="wm-windy-pop"><div class="wm-windy-name">' + esc(name) + '</div>' +
+        (k ? '<a class="wm-windy-bild" href="' + esc(seite) + '" target="_blank" rel="noopener" aria-label="' + esc(name) + ', bei Windy öffnen"><img alt="" decoding="async" width="' + b + '" height="' + h + '" src="' + esc(k.bild) + '"></a>'
+          : '<a class="wm-windy-ohne" href="' + esc(seite) + '" target="_blank" rel="noopener">Bild gerade nicht verfügbar – bei Windy öffnen</a>') +
+        (k && k.ort && !/^unknown$/i.test(k.ort) && name.toLowerCase().indexOf(k.ort.toLowerCase()) < 0 ? '<div class="wm-windy-ort">' + esc(k.ort) + '</div>' : '') +
+        (k ? '<p class="wm-windy-hinweis">' + WP.webcams.WINDY_HINWEIS + '</p>' : '') + '</div>';
+      var pop = L.popup({ className: 'wm-windy-popup', minWidth: b, maxWidth: b, autoPanPaddingTopLeft: [12, 64], autoPanPaddingBottomRight: [12, 24] })
+        .setLatLng([alt.lat, alt.lon]).setContent(html).openOn(map);
+      // Kaputtes Bild (abgelaufen, gelöscht): kein zerbrochenes Bild und kein Hinweis ohne Bild
+      var img = pop.getElement() && pop.getElement().querySelector('.wm-windy-bild img');
+      if (img) img.addEventListener('error', function () {
+        var a = img.parentNode, hw = pop.getElement() && pop.getElement().querySelector('.wm-windy-hinweis');
+        a.className = 'wm-windy-ohne'; a.textContent = 'Bild gerade nicht verfügbar – bei Windy öffnen';
+        if (hw) hw.remove();
+        pop.update();
+      });
+    });
   }
   function linkBlatt(w) {
     WP.blattAuf('webcam-link', '<div class="zeile-liste"><a class="eintrag" href="' + esc(w.seite) + '" target="_blank" rel="noopener"><div>Zur Webcam beim Betreiber<small>' + esc(w.betreiber || '') + '</small></div><span>' + WP.icons.extern + '</span></a></div>' +
