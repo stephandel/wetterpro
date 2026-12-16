@@ -1503,11 +1503,11 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
 
 /* ---------- Verlauf (Reiter Wetter, statt der Stundenspalten) ---------- */
 .wx-verlauf { background: var(--bg-2); border-radius: var(--r-kachel); overflow: hidden; padding-top: var(--s1);
-  --vl-temp: #D92D20; --vl-sonne: rgba(240,170,0,.78); --vl-regen: rgba(40,120,230,.72); --vl-schnee: #fff; --vl-schnee-rand: rgba(11,27,51,.45);
+  --vl-temp: #D97706; --vl-sonne: rgba(240,170,0,.78); --vl-regen: rgba(40,120,230,.72); --vl-schnee: #fff; --vl-schnee-rand: rgba(11,27,51,.45);
   --vl-frost: rgba(60,130,255,.10); --vl-null: rgba(40,100,220,.55); --vl-nacht: rgba(11,35,80,.07); }
-:root[data-theme="dark"] .wx-verlauf { --vl-temp: #FF5A4F; --vl-sonne: rgba(255,205,60,.78); --vl-regen: rgba(90,170,255,.72); --vl-schnee: rgba(255,255,255,.92); --vl-schnee-rand: transparent;
+:root[data-theme="dark"] .wx-verlauf { --vl-temp: var(--akzent-flaeche, #FFB020); --vl-sonne: rgba(255,205,60,.78); --vl-regen: rgba(90,170,255,.72); --vl-schnee: rgba(255,255,255,.92); --vl-schnee-rand: transparent;
   --vl-frost: rgba(190,215,255,.13); --vl-null: rgba(210,228,255,.6); --vl-nacht: rgba(0,0,0,.22); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .wx-verlauf { --vl-temp: #FF5A4F; --vl-sonne: rgba(255,205,60,.78); --vl-regen: rgba(90,170,255,.72); --vl-schnee: rgba(255,255,255,.92); --vl-schnee-rand: transparent;
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .wx-verlauf { --vl-temp: var(--akzent-flaeche, #FFB020); --vl-sonne: rgba(255,205,60,.78); --vl-regen: rgba(90,170,255,.72); --vl-schnee: rgba(255,255,255,.92); --vl-schnee-rand: transparent;
   --vl-frost: rgba(190,215,255,.13); --vl-null: rgba(210,228,255,.6); --vl-nacht: rgba(0,0,0,.22); } }
 .vl-bild { position: relative; }
 .vl-svg { touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: grab; }
@@ -1527,8 +1527,9 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
 .vl-null { stroke: var(--vl-null); stroke-width: .5; } .vl-tag { stroke: var(--label-2); stroke-width: .5; } .vl-gitter { stroke: var(--trenner); stroke-width: 1; }
 .vl-achse { font-size: 11px; fill: var(--label-2); font-variant-numeric: tabular-nums; }
 .vl-sonne { fill: var(--vl-sonne); } .vl-regen { fill: var(--vl-regen); } .vl-schnee { fill: var(--vl-schnee); stroke: var(--vl-schnee-rand); stroke-width: 1; }
-.vl-gef { fill: none; stroke: var(--label-2); stroke-width: 1.5; stroke-linecap: round; }
-.vl-temp { fill: none; stroke: var(--vl-temp); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.vl-temp { fill: none; stroke: var(--vl-temp); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.vl-temp-vorbei { stroke: var(--label); }
+.vl-wertlinie { stroke: var(--vl-temp); stroke-width: 1.5; stroke-dasharray: .1 4.5; stroke-linecap: round; }
 .vl-jetzt-linie { stroke: var(--label); stroke-width: 1.5; }
 .vl-punkt { fill: var(--vl-temp); stroke: var(--bg-2); stroke-width: 2; }
 .vl-schild { fill: var(--akzent-flaeche, #FFB020); } .vl-wert { font-size: 12px; font-weight: 700; fill: var(--auf-akzent, #1A1200); font-variant-numeric: tabular-nums; }
@@ -1536,8 +1537,7 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
 .vl-legende { display: flex; flex-wrap: wrap; gap: 2px var(--s3); padding: 0 var(--s4) var(--s3); font-size: 11px; color: var(--label-2); }
 .vl-legende span { white-space: nowrap; }
 .vl-legende i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
-.vl-legende .vl-l-temp { background: var(--vl-temp); height: 3.5px; width: 12px; vertical-align: middle; }
-.vl-legende .vl-l-gef { background: var(--label-2); height: 1.5px; width: 12px; vertical-align: middle; }
+.vl-legende .vl-l-temp { background: var(--vl-temp); height: 2px; width: 12px; vertical-align: middle; }
 .vl-l-sonne { background: var(--vl-sonne); } .vl-l-regen { background: var(--vl-regen); } .vl-l-schnee { background: var(--vl-schnee); box-shadow: 0 0 0 1px var(--label-3); }
 
 </style>
@@ -2834,11 +2834,13 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
 
   // ---------- Verlauf (seit 07.12.2026 statt der Stundenspalten) ----------
   // Kleines Meteogramm: „Jetzt“ steht in der Mitte, links die vergangenen, rechts die kommenden Stunden (Vorgabe 24 Stunden im Bild).
-  // Kräftige Linie = Temperatur, dünne Linie = gefühlt, Säulen von unten = Sonne (gelb), Regen (blau), Schnee (weiß),
+  // Linie = Temperatur, Säulen von unten = Sonne (gelb), Regen (blau), Schnee (weiß),
   // Nacht dunkler, Bereich unter null Grad heller mit feiner Nullgrad-Linie, feine senkrechte Linie bei 0 Uhr, Gradzahlen links.
   // Seit 10.12.2026 (Stephans Vorgaben): Temperaturlinie rot; das Schild mit dem Wert steht links an der Seite auf Höhe des Punktes;
   // die Gradskala richtet sich nach dem sichtbaren Ausschnitt, so dass die Temperaturlinie zwischen zwei Rand-Streifen bleibt
   // (oben VL_RAND_O, unten VL_RAND_U der Höhe – unten stehen die Säulen).
+  // Seit 16.12.2026 (Stephans Vorgaben): Temperaturlinie dünn, bis „jetzt“ in der Textfarbe (schwarz/weiß), danach orange; keine Linie
+  // „gefühlt“ mehr; gepunktete waagerechte Linie vom Schild zum Punkt mit dem Wert.
   // Wischen verschiebt die Zeit unter der festen Mittellinie (unten steht dann die Uhrzeit, oben der Wert an dieser Stelle);
   // 3 Sekunden nach dem Loslassen fährt das Bild zurück auf „Jetzt“. Antippen zeigt unten rechts die Lupe: − mehr, + weniger Stunden.
   // Gezeichnet wird in Bildschirm-Pixeln (Schrift bleibt 11 px), neu bei jeder Bewegung und wenn sich die Breite ändert.
@@ -2864,18 +2866,15 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
     var frisch = hatJetzt && d.aktuell.temp != null && Math.abs(Date.parse(d.aktuell.zeit + ':00Z') - Date.parse(jz.datum + 'T' + jz.hm + ':00Z')) <= 3600000;
     if (beiJetzt && frisch) tm = d.aktuell.temp;
     // Skala nach dem sichtbaren Ausschnitt (ganze Stunden bis über beide Ränder): die Temperaturlinie füllt die Höhe zwischen den
-    // Rand-Streifen; „gefühlt“ darf in den unteren Streifen reichen, wird aber nicht abgeschnitten.
-    var tLo = Infinity, tHi = -Infinity, gLo = Infinity, gHi = -Infinity;
+    // Rand-Streifen.
+    var tLo = Infinity, tHi = -Infinity;
     for (k = Math.max(0, Math.floor(m - spanne / 2)); k <= Math.min(N - 1, Math.ceil(m + spanne / 2)); k++) {
       if (st[k].temp != null) { tLo = Math.min(tLo, st[k].temp); tHi = Math.max(tHi, st[k].temp); }
-      if (st[k].gef != null) { gLo = Math.min(gLo, st[k].gef); gHi = Math.max(gHi, st[k].gef); }
     }
     if (tm != null) { tLo = Math.min(tLo, tm); tHi = Math.max(tHi, tm); }
-    if (!isFinite(tLo)) { tLo = gLo; tHi = gHi; }
     if (!isFinite(tLo)) return null;
     if (tHi - tLo < 3) { var mitteT = (tHi + tLo) / 2; tLo = mitteT - 1.5; tHi = mitteT + 1.5; }   // fast gleichbleibend: nicht aufblähen
-    var spann = (Math.max(tHi, gHi) - tLo) / (1 - VL_RAND_O - VL_RAND_U), lo = tLo - VL_RAND_U * spann, hi = Math.max(tHi, gHi) + VL_RAND_O * spann;
-    if (gLo - 0.3 < lo) { lo = gLo - 0.3; hi = (Math.max(tHi, gHi) - VL_RAND_O * lo) / (1 - VL_RAND_O); }
+    var spann = (tHi - tLo) / (1 - VL_RAND_O - VL_RAND_U), lo = tLo - VL_RAND_U * spann, hi = tHi + VL_RAND_O * spann;
     if (hi <= 0 && hi > -2) hi = 0.5;        // Nullgrad-Grenze in Sicht holen, wenn sie nah ist
     if (lo >= 0 && lo < 2) lo = -0.5;
     var y = function (v) { return O + hh - ((v - lo) / (hi - lo)) * hh; };
@@ -2899,10 +2898,15 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
     for (k = Math.max(1, k0); k <= k1; k++) if (st[k].regen > 0 && imBild(k)) g += saeule(VL_SCHNEE[st[k].code] ? 'vl-schnee' : 'vl-regen', k, st[k].regen / rmax);
     // feine senkrechte Linie bei 0 Uhr
     for (k = k0; k <= k1; k++) { var z0 = WP.zeitTeile(st[k].zeit); if (z0 && z0.stunde === 0) g += '<line class="vl-tag" x1="' + f1(x(k)) + '" x2="' + f1(x(k)) + '" y1="' + O + '" y2="' + (O + hh) + '"/>'; }
-    g += '<path class="vl-gef" d="' + kurve('gef') + '"/><path class="vl-temp" d="' + kurve('temp') + '"/>';
+    // Temperaturlinie: dieselbe Kurve zweimal, an der Stelle „jetzt“ beschnitten – davor Textfarbe, danach Orange.
+    // Ohne „Jetzt“ (alter gespeicherter Stand) ist alles Vergangenheit.
+    var kt = kurve('temp'), xj = hatJetzt ? Math.max(L, Math.min(L + w, x(jetztPos))) : L + w;
+    g += '<path class="vl-temp vl-temp-vorbei" clip-path="url(#vl-vorbei)" d="' + kt + '"/><path class="vl-temp" clip-path="url(#vl-kommt)" d="' + kt + '"/>';
     if (hatJetzt && !beiJetzt && x(jetztPos) > L && x(jetztPos) < L + w) g += '<line class="vl-jetzt-marke" x1="' + f1(x(jetztPos)) + '" x2="' + f1(x(jetztPos)) + '" y1="' + O + '" y2="' + (O + hh) + '"/>';
     // --- fester Teil ---
-    var s = '<defs><clipPath id="vl-ausschnitt"><rect x="' + L + '" y="' + O + '" width="' + f1(w) + '" height="' + hh + '"/></clipPath></defs>' +
+    var s = '<defs><clipPath id="vl-ausschnitt"><rect x="' + L + '" y="' + O + '" width="' + f1(w) + '" height="' + hh + '"/></clipPath>' +
+      '<clipPath id="vl-vorbei"><rect x="' + L + '" y="' + O + '" width="' + f1(xj - L) + '" height="' + hh + '"/></clipPath>' +
+      '<clipPath id="vl-kommt"><rect x="' + f1(xj) + '" y="' + O + '" width="' + f1(L + w - xj) + '" height="' + hh + '"/></clipPath></defs>' +
       '<rect class="vl-flaeche" x="' + L + '" y="' + O + '" width="' + f1(w) + '" height="' + hh + '" fill="none"/>';
     if (lo < 0) {
       var y0 = Math.max(O, y(0));
@@ -2929,7 +2933,8 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
     var wert = '';
     if (tm != null) {
       wert = WP.dez(tm, 1) + '°';
-      s += '<circle class="vl-punkt" cx="' + f1(xm) + '" cy="' + f1(y(tm)) + '" r="4.5"/>' +
+      s += '<line class="vl-wertlinie" x1="' + L + '" x2="' + f1(xm - 7) + '" y1="' + f1(y(tm)) + '" y2="' + f1(y(tm)) + '"/>' +
+        '<circle class="vl-punkt" cx="' + f1(xm) + '" cy="' + f1(y(tm)) + '" r="4.5"/>' +
         '<rect class="vl-schild" x="2" y="' + f1(ys - 9) + '" width="' + (L - 4) + '" height="18" rx="9"/><text class="vl-wert" text-anchor="middle" x="' + (L / 2) + '" y="' + f1(ys + 4) + '">' + wert + '</text>';
     }
     s += '<text class="vl-jetzt" text-anchor="middle" x="' + f1(xm) + '" y="' + (H - 7) + '">' + esc(unten) + '</text>';
@@ -2938,7 +2943,7 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
     var da = function (kl) { return g.indexOf('class="' + kl + '"') >= 0; };
     return {
       svg: '<svg viewBox="0 0 ' + B + ' ' + H + '" width="' + B + '" height="' + H + '" role="img" aria-label="' + esc(text) + '" data-mitte="' + esc(iso) + '" data-spanne="' + spanne + '" data-bei-jetzt="' + (beiJetzt ? 1 : 0) + '">' + s + '</svg>',
-      legende: '<span><i class="vl-l-temp"></i>Temperatur</span><span><i class="vl-l-gef"></i>gefühlt</span>' + (da('vl-sonne') ? '<span><i class="vl-l-sonne"></i>Sonne</span>' : '') +
+      legende: '<span><i class="vl-l-temp"></i>Temperatur</span>' + (da('vl-sonne') ? '<span><i class="vl-l-sonne"></i>Sonne</span>' : '') +
         (da('vl-regen') ? '<span><i class="vl-l-regen"></i>Regen</span>' : '') + (da('vl-schnee') ? '<span><i class="vl-l-schnee"></i>Schnee</span>' : ''),
       versatz: m - grund, pxh: pxh
     };
