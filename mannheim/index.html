@@ -1503,11 +1503,11 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
 
 /* ---------- Verlauf (Reiter Wetter, statt der Stundenspalten) ---------- */
 .wx-verlauf { background: var(--bg-2); border-radius: var(--r-kachel); overflow: hidden; padding-top: var(--s1);
-  --vl-temp: #D97706; --vl-sonne: rgba(240,170,0,.78); --vl-regen: rgba(40,120,230,.72); --vl-schnee: #fff; --vl-schnee-rand: rgba(11,27,51,.45);
+  --vl-temp: #E8590C; --vl-sonne: rgba(240,170,0,.78); --vl-regen: rgba(40,120,230,.72); --vl-schnee: #fff; --vl-schnee-rand: rgba(11,27,51,.45);
   --vl-frost: rgba(60,130,255,.10); --vl-null: rgba(40,100,220,.55); --vl-nacht: rgba(11,35,80,.07); }
-:root[data-theme="dark"] .wx-verlauf { --vl-temp: var(--akzent-flaeche, #FFB020); --vl-sonne: rgba(255,205,60,.78); --vl-regen: rgba(90,170,255,.72); --vl-schnee: rgba(255,255,255,.92); --vl-schnee-rand: transparent;
+:root[data-theme="dark"] .wx-verlauf { --vl-temp: #FF8A3D; --vl-sonne: rgba(255,205,60,.78); --vl-regen: rgba(90,170,255,.72); --vl-schnee: rgba(255,255,255,.92); --vl-schnee-rand: transparent;
   --vl-frost: rgba(190,215,255,.13); --vl-null: rgba(210,228,255,.6); --vl-nacht: rgba(0,0,0,.22); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .wx-verlauf { --vl-temp: var(--akzent-flaeche, #FFB020); --vl-sonne: rgba(255,205,60,.78); --vl-regen: rgba(90,170,255,.72); --vl-schnee: rgba(255,255,255,.92); --vl-schnee-rand: transparent;
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .wx-verlauf { --vl-temp: #FF8A3D; --vl-sonne: rgba(255,205,60,.78); --vl-regen: rgba(90,170,255,.72); --vl-schnee: rgba(255,255,255,.92); --vl-schnee-rand: transparent;
   --vl-frost: rgba(190,215,255,.13); --vl-null: rgba(210,228,255,.6); --vl-nacht: rgba(0,0,0,.22); } }
 .vl-bild { position: relative; }
 .vl-svg { touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: grab; }
