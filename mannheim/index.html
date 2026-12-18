@@ -1531,6 +1531,9 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
 .vl-temp-vorbei { stroke: var(--label); }
 .vl-wertlinie { stroke: var(--vl-temp); stroke-width: 1.5; stroke-dasharray: .1 4.5; stroke-linecap: round; }
 .vl-jetzt-linie { stroke: var(--label); stroke-width: 1.5; }
+/* Hoch und Tief je Tag wie im großen Meteogramm (.mg-mark): Punkt in der Linienfarbe, fette 11-px-Zahl mit Rand in der Kachelfarbe */
+.vl-ex { fill: var(--vl-temp); } .vl-ex-vorbei { fill: var(--label); }
+.vl-mark { fill: var(--label); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--bg-2); stroke-width: 3px; stroke-linejoin: round; }
 .vl-punkt { fill: var(--vl-temp); stroke: var(--bg-2); stroke-width: 2; }
 .vl-schild { fill: var(--akzent-flaeche, #FFB020); } .vl-wert { font-size: 12px; font-weight: 700; fill: var(--auf-akzent, #1A1200); font-variant-numeric: tabular-nums; }
 .vl-jetzt { font-size: 11px; font-weight: 600; fill: var(--label); }
@@ -2844,7 +2847,7 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
   // Wischen verschiebt die Zeit unter der festen Mittellinie (unten steht dann die Uhrzeit, oben der Wert an dieser Stelle);
   // 3 Sekunden nach dem Loslassen fährt das Bild zurück auf „Jetzt“. Antippen zeigt unten rechts die Lupe: − mehr, + weniger Stunden.
   // Gezeichnet wird in Bildschirm-Pixeln (Schrift bleibt 11 px), neu bei jeder Bewegung und wenn sich die Breite ändert.
-  var VL_SPANNEN = [12, 24, 48, 96], VL_SCHNEE = { 71: 1, 73: 1, 75: 1, 77: 1, 85: 1, 86: 1 }, VL_ZURUECK_MS = 3000, VL_LUPE_MS = 5000, VL_RAND_O = 0.08, VL_RAND_U = 0.15;
+  var VL_SPANNEN = [12, 24, 48, 96], VL_SCHNEE = { 71: 1, 73: 1, 75: 1, 77: 1, 85: 1, 86: 1 }, VL_ZURUECK_MS = 3000, VL_LUPE_MS = 5000, VL_RAND_O = 0.11, VL_RAND_U = 0.15;   // oben 11 % (seit 18.12.2026, vorher 8 %): Platz für die Hoch-Marke über dem Punkt
   function vlSpanne() { var v = +WP.merk('verlauf-spanne'); return VL_SPANNEN.indexOf(v) >= 0 ? v : 24; }
   // versatz: Stunden, um die die Mitte gegenüber „Jetzt“ verschoben ist. Liefert { svg, legende, versatz (begrenzt), pxh } oder null.
   function verlaufBild(d, B, versatz, spanne) {
@@ -2902,6 +2905,29 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
     // Ohne „Jetzt“ (alter gespeicherter Stand) ist alles Vergangenheit.
     var kt = kurve('temp'), xj = hatJetzt ? Math.max(L, Math.min(L + w, x(jetztPos))) : L + w;
     g += '<path class="vl-temp vl-temp-vorbei" clip-path="url(#vl-vorbei)" d="' + kt + '"/><path class="vl-temp" clip-path="url(#vl-kommt)" d="' + kt + '"/>';
+    // Hoch und Tief jedes Kalendertags wie im großen Meteogramm (Reiter Graphs, gemeinsam/meteogramm.js `tagesExtrema`/`marke`):
+    // Punkt auf der Linie, darüber „↑ 18°“ bzw. darunter „↓ 5°“; passt die Marke nicht, kommt sie auf die andere Seite,
+    // sonst rechts neben den Punkt. Eine Marke, die eine schon gesetzte überdecken würde, entfällt (der Punkt bleibt). Seit 18.12.2026.
+    var gesetzt = [], ex = vlTagesExtrema(st);
+    var marke = function (mx, py, hoch, txt) {
+      var oben = O + 9, unten = O + hh - 3, bw = txt.length * 6.5, passt = function (v) { return v >= oben && v <= unten; };
+      var yb = hoch ? py - 7 : py + 14, anders = hoch ? py + 14 : py - 7;
+      if (!passt(yb)) {
+        if (passt(anders)) yb = anders;
+        else { mx += bw / 2 + 6; yb = Math.max(oben, Math.min(unten, py + 4)); }
+      }
+      if (mx - bw / 2 < L || mx + bw / 2 > L + w) return '';   // nur ganz sichtbare Marken: am Rand keine halben Zahlen (der Punkt bleibt)
+      if (gesetzt.some(function (q) { return Math.abs(q.x - mx) < (q.w + bw) / 2 + 2 && Math.abs(q.y - yb) < 13; })) return '';
+      gesetzt.push({ x: mx, y: yb, w: bw });
+      return '<text class="vl-mark ' + (hoch ? 'vl-hoch' : 'vl-tief') + '" text-anchor="middle" x="' + f1(mx) + '" y="' + f1(yb) + '">' + txt + '</text>';
+    };
+    ex.forEach(function (e) {
+      var xe = x(e.i);
+      if (xe < L - 30 || xe > L + w + 30) return;
+      var vorbei = hatJetzt ? e.i < jetztPos : true;
+      g += '<circle class="vl-ex' + (vorbei ? ' vl-ex-vorbei' : '') + '" cx="' + f1(xe) + '" cy="' + f1(y(e.v)) + '" r="3"/>' +
+        marke(xe, y(e.v), e.hoch, (e.hoch ? '↑ ' : '↓ ') + Math.round(e.v) + '°');
+    });
     if (hatJetzt && !beiJetzt && x(jetztPos) > L && x(jetztPos) < L + w) g += '<line class="vl-jetzt-marke" x1="' + f1(x(jetztPos)) + '" x2="' + f1(x(jetztPos)) + '" y1="' + O + '" y2="' + (O + hh) + '"/>';
     // --- fester Teil ---
     var s = '<defs><clipPath id="vl-ausschnitt"><rect x="' + L + '" y="' + O + '" width="' + f1(w) + '" height="' + hh + '"/></clipPath>' +
@@ -2947,6 +2973,20 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
         (da('vl-regen') ? '<span><i class="vl-l-regen"></i>Regen</span>' : '') + (da('vl-schnee') ? '<span><i class="vl-l-schnee"></i>Schnee</span>' : ''),
       versatz: m - grund, pxh: pxh
     };
+  }
+  // Höchster und tiefster Stundenwert je Kalendertag (wie `tagesExtrema` im großen Meteogramm); bei Gleichstand zählt die erste Stunde
+  function vlTagesExtrema(st) {
+    var out = [], tag = null, hi = null, lo = null;
+    var schliessen = function () { if (hi) out.push({ i: hi.i, v: hi.v, hoch: true }); if (lo) out.push({ i: lo.i, v: lo.v, hoch: false }); hi = lo = null; };
+    for (var i = 0; i < st.length; i++) {
+      var v = st[i].temp; if (v == null) continue;
+      var t = String(st[i].zeit).slice(0, 10);
+      if (t !== tag) { schliessen(); tag = t; }
+      if (!hi || v > hi.v) hi = { i: i, v: v };
+      if (!lo || v < lo.v) lo = { i: i, v: v };
+    }
+    schliessen();
+    return out;
   }
   var vlAbbau = null;
   function verlaufEinbauen(el, d) {
