@@ -1509,6 +1509,12 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
   --vl-frost: rgba(190,215,255,.13); --vl-null: rgba(210,228,255,.6); --vl-nacht: rgba(0,0,0,.22); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .wx-verlauf { --vl-temp: #FF8A3D; --vl-sonne: rgba(255,205,60,.78); --vl-regen: rgba(90,170,255,.72); --vl-schnee: rgba(255,255,255,.92); --vl-schnee-rand: transparent;
   --vl-frost: rgba(190,215,255,.13); --vl-null: rgba(210,228,255,.6); --vl-nacht: rgba(0,0,0,.22); } }
+/* Kamerabild hinter „Aktuell“ (19.12.2026): Flughafen-Webcam, Schleier hell weiß, dunkel blau (Entwurf entwurf-webcam-hintergrund-2026-12-19) */
+.wx-aktuell.mit-bild { --wx-schleier: rgba(255,255,255,.55); background-image: linear-gradient(var(--wx-schleier), var(--wx-schleier)), var(--wx-bild);
+  background-size: cover; background-position: center 12%; border-radius: var(--r-kachel); overflow: hidden; }   /* 12 %: Ausschnitt wie im Entwurf, ohne Schriftzeile oben und Geländer/Logo unten */
+.wx-aktuell.mit-bild > * { background: transparent; }
+:root[data-theme="dark"] .wx-aktuell.mit-bild { --wx-schleier: rgba(10,22,45,.45); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .wx-aktuell.mit-bild { --wx-schleier: rgba(10,22,45,.45); } }
 .vl-bild { position: relative; }
 .vl-svg { touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: grab; }
 .vl-svg:focus-visible { outline: 2px solid var(--akzent); outline-offset: -2px; border-radius: var(--r-kachel); }
@@ -7439,11 +7445,34 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
       }
     }, function () { if (meinNr === nr && ziel.querySelector('.li-skeleton')) ziel.innerHTML = ''; });
   }
-  WP.bei('daten', function () { if (WP.zustand.reiter === 'wetter') fuellen(); });
-  WP.bei('privat', function () { if (WP.zustand.reiter === 'wetter') fuellen(); });
+  // ---------- Kamerabild hinter „Aktuell“ (Stephans Wunsch vom 19.12.2026) ----------
+  // Das Live-Bild der Flughafen-Kamera liegt unter der Karte „Aktuell“, mit einem Schleier je nach hell/dunkel (CSS .wx-aktuell.mit-bild).
+  // Nur mit Privat-Code: die Kamera ist privat und steht ohne Code nicht in der Liste; ohne Code wird nichts abgefragt.
+  // Gesetzt wird das Bild erst, wenn es geladen ist – fehlt es, bleibt die Karte wie bisher.
+  var HINTERGRUND = 'mannheim-cityairport', hgNr = 0;
+  function hintergrund() {
+    var karte = document.querySelector('.wx-aktuell'), meinNr = ++hgNr;
+    if (!karte) return;
+    if (!speicher() || !WP.privat.code()) { karte.classList.remove('mit-bild'); karte.style.removeProperty('--wx-bild'); return; }
+    WP.webcams.laden().then(function (d) {
+      var k = finde(d, HINTERGRUND);
+      if (meinNr !== hgNr || !k || !k.live) return;
+      var img = new Image();
+      img.onload = function () {
+        var jetzt = document.querySelector('.wx-aktuell');   // die Karte kann inzwischen neu gezeichnet sein
+        if (meinNr !== hgNr || !jetzt) return;
+        jetzt.style.setProperty('--wx-bild', 'url("' + String(k.live).replace(/["\\]/g, '') + '")');
+        jetzt.classList.add('mit-bild');
+      };
+      img.src = k.live;
+    }, function () { });
+  }
+  function auffrischen() { fuellen(); hintergrund(); }
+  WP.bei('daten', function () { if (WP.zustand.reiter === 'wetter') auffrischen(); });
+  WP.bei('privat', function () { if (WP.zustand.reiter === 'wetter') auffrischen(); });
   // Beim Zurückkehren in den Reiter Wetter neu laden (die Liste selbst cached WP.webcams 2 Minuten)
   var ersteSicht = WP.module && WP.module.wetter && WP.module.wetter.sichtbar;
-  if (WP.module && WP.module.wetter) WP.module.wetter.sichtbar = function (pane) { if (ersteSicht) ersteSicht(pane); if (WP.zustand.daten) fuellen(); };
+  if (WP.module && WP.module.wetter) WP.module.wetter.sichtbar = function (pane) { if (ersteSicht) ersteSicht(pane); if (WP.zustand.daten) auffrischen(); };
 
   // ---------- Einstellungen ----------
   // Text rechts im Eintrag: Name der gewählten Kamera, „Keine“ oder (ohne Bildspeicher) „Bildspeicher fehlt“
