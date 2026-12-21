@@ -272,6 +272,15 @@ svg { display:block; }
 .eintrag span { color:var(--label-2); font-size:var(--fs-subhead); text-align:right; }
 .eintrag .ic { color:var(--label-2); flex:none; }
 .eintrag[data-mehr] { cursor:pointer; }
+/* Schalter über die ganze Zeile (Baustein M182, 21.12.2026) */
+.schalter-zeile { width:100%; border:0; background:transparent; color:var(--label); font:inherit; text-align:left; cursor:pointer; }
+.schalter-zeile > div { flex:1; }
+.schalter-zeile small { display:block; color:var(--label-2); font-size:var(--fs-footnote); line-height:1.4; margin-top:2px; }
+.schalter { flex:none; width:51px; height:31px; border-radius:16px; background:var(--label-3); position:relative; transition:background .2s ease; }
+.schalter::after { content:""; position:absolute; top:2px; left:2px; width:27px; height:27px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.3); transition:transform .25s ease; }
+.schalter-zeile[aria-checked="true"] > .schalter { background:var(--gruen); }
+.schalter-zeile[aria-checked="true"] > .schalter::after { transform:translateX(20px); }
+@media (prefers-reduced-motion: reduce) { .schalter, .schalter::after { transition:none; } }
 .hinweis { padding:var(--s2) calc(var(--rand) + var(--s4)) var(--s4); font-size:var(--fs-footnote); color:var(--label-2); line-height:1.45; }
 .hinweis a { color:var(--akzent); text-decoration:none; }
 
@@ -2454,11 +2463,19 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
     if (WP.worker && WP.worker.adresse()) return e('Lieblingskameras', WP.lieblingText(), 'liebling');
     return '<div class="eintrag" aria-disabled="true"><div>Lieblingskameras</div><span>' + WP.lieblingText() + '</span></div>';
   }
+  // Schalter über die ganze Zeile (Baustein M182): <button role="switch">, Wert in WP.merk(id), Standard an; klein: Hinweis unter dem Text
+  function schalter(id, t, klein) {
+    var an = WP.merk(id) !== false;
+    return '<button type="button" class="eintrag schalter-zeile" role="switch" data-schalter="' + id + '" aria-checked="' + an + '"><div>' + t +
+      (klein ? '<small>' + klein + '</small>' : '') + '</div><span class="schalter" aria-hidden="true"></span></button>';
+  }
   function einstellungenBlatt() {
     var daten = WP.zustand.daten;
     var stand = daten ? new Date(daten.stand).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr' : '–';
     var theme = THEMEN.filter(function (x) { return x.id === WP.zustand.theme; })[0] || THEMEN[0];
-    var html = '<div class="band">Ansicht</div><div class="zeile-liste">' + e('Darstellung', esc(theme.name), 'theme') + e('Mond', 'Phase, Auf- und Untergang', 'mond') + lieblingEintrag() + '</div>' +
+    var html = '<div class="band">Ansicht</div><div class="zeile-liste">' + e('Darstellung', esc(theme.name), 'theme') + e('Mond', 'Phase, Auf- und Untergang', 'mond') + lieblingEintrag() +
+      schalter('liebling-band', 'Webcam-Bild auf der Startseite', 'Band mit den Lieblingskameras im Reiter Wetter') +
+      schalter('aktuell-bild', 'Webcam als Hintergrund bei „Aktuell“', 'Flughafen-Kamera, nur mit Privat-Code') + '</div>' +
       '<div class="band">Orte</div><div class="zeile-liste">' + e('Orte und Favoriten', WP.zustand.orte.length + ' gespeichert', 'orte') + '</div>' +
       '<div class="band">Daten</div><div class="zeile-liste">' + e('Jetzt aktualisieren', 'Stand ' + stand, 'laden') +
       e('Wettermodell', esc(WP.modell().name), 'modell') + e('Einheiten', '°C · km/h · mm · hPa', 'einheiten') + '</div>' +
@@ -2479,6 +2496,14 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
       ueber: function () { ueberBlatt(zurueck); }
     };
     if (WP.lieblingNamen) WP.lieblingNamen();
+    b.querySelectorAll('[data-schalter]').forEach(function (z) {
+      z.addEventListener('click', function () {
+        var an = z.getAttribute('aria-checked') !== 'true';
+        z.setAttribute('aria-checked', String(an));
+        WP.merk(z.dataset.schalter, an);
+        if (WP.webcamsStartseite) WP.webcamsStartseite();
+      });
+    });
     b.querySelectorAll('[data-einst]').forEach(function (z) {
       var los = function () { wege[z.dataset.einst](); };
       z.addEventListener('click', los);
@@ -7413,7 +7438,7 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
     var ziel = document.getElementById('wetter-liebling');
     if (!ziel) return;
     var ids = wahl(), meinNr = ++nr;
-    if (!ids.length || !speicher()) { ziel.innerHTML = ''; return; }
+    if (!ids.length || !speicher() || WP.merk('liebling-band') === false) { ziel.innerHTML = ''; return; }   // Schalter in den Einstellungen (21.12.2026)
     // Bis die Liste da ist, steht ein Rahmen in der Höhe des Bandes, damit nichts springt
     if (!ziel.firstChild) ziel.innerHTML = '<div class="li-band li-skeleton skeleton" aria-hidden="true"></div>';
     WP.webcams.laden().then(function (d) {
@@ -7453,7 +7478,7 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
   function hintergrund() {
     var karte = document.querySelector('.wx-aktuell'), meinNr = ++hgNr;
     if (!karte) return;
-    if (!speicher() || !WP.privat.code()) { karte.classList.remove('mit-bild'); karte.style.removeProperty('--wx-bild'); return; }
+    if (!speicher() || !WP.privat.code() || WP.merk('aktuell-bild') === false) { karte.classList.remove('mit-bild'); karte.style.removeProperty('--wx-bild'); return; }
     WP.webcams.laden().then(function (d) {
       var k = finde(d, HINTERGRUND);
       if (meinNr !== hgNr || !k || !k.live) return;
@@ -7468,6 +7493,7 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
     }, function () { });
   }
   function auffrischen() { fuellen(); hintergrund(); }
+  WP.webcamsStartseite = auffrischen;   // nach den Schaltern in den Einstellungen
   WP.bei('daten', function () { if (WP.zustand.reiter === 'wetter') auffrischen(); });
   WP.bei('privat', function () { if (WP.zustand.reiter === 'wetter') auffrischen(); });
   // Beim Zurückkehren in den Reiter Wetter neu laden (die Liste selbst cached WP.webcams 2 Minuten)
