@@ -3584,11 +3584,28 @@ html[data-aussehen] .wm-windy-popup .leaflet-popup-content-wrapper, html[data-au
   // Zeilenanfang wie Temperatur und Wind (Gegenprüfung 09.12.2026). Ein Regencode am Zeilenanfang gehört zur Zeile davor.
   // Letzte Stunde der Vorhersage: ihre Menge stünde erst in der Marke danach. Fehlt am Tag nur dieser eine Wert, kommt er aus der
   // Tagessumme der Quelle (sie ist die Summe der 24 Stundenwerte) – so ergeben die Spalten auch am letzten Tag die Tagessumme.
+  // Wie bei der Tageszeile zählt die Sonne mit (22.12.2026): Scheint sie in der Stunde mindestens 36 Minuten, steht die Sonne,
+  // ab 9 Minuten Sonne mit Wolke – auch wenn der Code der Quelle „bedeckt“ oder „Nebel“ sagt. Ohne Sonne bleibt der Code
+  // (kein Herabstufen: in der Dämmerung zählt die Quelle auch bei klarem Himmel keine Sonnenminuten), nachts sowieso.
+  // Regen mit Menge und mindestens 18 Minuten Sonne: Sonne mit Wolke und Tropfen; Schnee, Gewitter, gefrierender und starker Regen bleiben.
+  function stundeCode(z) {
+    var code = z.code;
+    if (code == null || !z.istTag || z.sonne == null) return code;
+    var anteil = z.sonne / 60;
+    if (code >= 51) {
+      if (z.regen == null || MILDER_REGEN.indexOf(code) < 0) return code;
+      if (!trocken(z.regen)) return anteil >= 0.3 ? 80 : code;
+    }
+    if (anteil >= 0.6) return code <= 1 ? code : 1;
+    if (anteil >= 0.15) return code <= 2 ? code : 2;
+    return code;
+  }
   function stundenFuerDetail(d) {
     var liste = d.stunden.map(function (s, i) {
       var n = d.stunden[i + 1], z = {}, k;
       for (k in s) z[k] = s[k];
       z.regen = n ? n.regen : null; z.pct = n ? n.pct : null; z.sonne = n ? n.sonne : null; z.code = !n ? s.code : n.code >= 51 || s.code == null || s.code >= 51 ? n.code : s.code;
+      z.code = stundeCode(z);
       return z;
     });
     var letzte = liste[liste.length - 1], datum = letzte && letzte.zeit.slice(0, 10);
