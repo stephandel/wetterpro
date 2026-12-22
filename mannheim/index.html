@@ -2939,7 +2939,7 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
     var kt = kurve('temp'), xj = hatJetzt ? Math.max(L, Math.min(L + w, x(jetztPos))) : L + w;
     g += '<path class="vl-temp vl-temp-vorbei" clip-path="url(#vl-vorbei)" d="' + kt + '"/><path class="vl-temp" clip-path="url(#vl-kommt)" d="' + kt + '"/>';
     // Hoch und Tief jedes Kalendertags wie im großen Meteogramm (Reiter Graphs, gemeinsam/meteogramm.js `tagesExtrema`/`marke`):
-    // Punkt auf der Linie, darüber „↑ 18°“ bzw. darunter „↓ 5°“; passt die Marke nicht, kommt sie auf die andere Seite,
+    // Punkt auf der Linie, darüber „18°“ bzw. darunter „5°“ (ohne Pfeile seit 22.12.2026, Wunsch von Stephan); passt die Marke nicht, kommt sie auf die andere Seite,
     // sonst rechts neben den Punkt. Eine Marke, die eine schon gesetzte überdecken würde, entfällt (der Punkt bleibt). Seit 18.12.2026.
     var gesetzt = [], ex = vlTagesExtrema(st);
     var marke = function (mx, py, hoch, txt) {
@@ -2959,7 +2959,7 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
       if (xe < L - 30 || xe > L + w + 30) return;
       var vorbei = hatJetzt ? e.i < jetztPos : true;
       g += '<circle class="vl-ex' + (vorbei ? ' vl-ex-vorbei' : '') + '" cx="' + f1(xe) + '" cy="' + f1(y(e.v)) + '" r="3"/>' +
-        marke(xe, y(e.v), e.hoch, (e.hoch ? '↑ ' : '↓ ') + Math.round(e.v) + '°');
+        marke(xe, y(e.v), e.hoch, Math.round(e.v) + '°');
     });
     if (hatJetzt && !beiJetzt && x(jetztPos) > L && x(jetztPos) < L + w) g += '<line class="vl-jetzt-marke" x1="' + f1(x(jetztPos)) + '" x2="' + f1(x(jetztPos)) + '" y1="' + O + '" y2="' + (O + hh) + '"/>';
     // --- fester Teil ---
