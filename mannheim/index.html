@@ -1886,6 +1886,8 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
   // Fehlt ein Wert (manche Modelle liefern z. B. keine Regenwahrscheinlichkeit), bleibt er null und erscheint als „–“, nicht als 0
   function sekInMinuten(sek) { return sek == null ? null : Math.round(sek / 60); }
   function sekInStunden(sek) { return sek == null ? null : sek / 3600; }
+  // Stunden zwischen Sonnenauf- und -untergang (für den Sonnenanteil des Tages); ohne Angabe null
+  function tagLaenge(auf, unter) { var h = (Date.parse(unter) - Date.parse(auf)) / 3600000; return h > 0 ? h : null; }
 
   WP.aufbereiten = function (j, ort) {
     var h = j.hourly, d = j.daily, c = j.current;
@@ -1908,7 +1910,7 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
       tage.push({
         datum: t.datum, wt: t.wt, dt: t.dt, lang: t.lang, code: nimm(d.weather_code, i),
         tmin: nimm(d.temperature_2m_min, i), tmax: nimm(d.temperature_2m_max, i),
-        sonneH: sekInStunden(nimm(d.sunshine_duration, i)), regen: nimm(d.precipitation_sum, i),
+        sonneH: sekInStunden(nimm(d.sunshine_duration, i)), tagH: tagLaenge(d.sunrise[i], d.sunset[i]), regen: nimm(d.precipitation_sum, i),
         pct: nimm(d.precipitation_probability_max, i), wind: nimm(d.wind_speed_10m_max, i),
         boe: nimm(d.wind_gusts_10m_max, i), dir: nimm(d.wind_direction_10m_dominant, i),
         aufgang: auf ? auf.hm : '–', untergang: unter ? unter.hm : '–', uvMax: nimm(d.uv_index_max, i),
@@ -3187,8 +3189,21 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
     return best == null ? sonst : best;
   }
   // Symbol der Tageszeile: der Tagescode der Quelle, außer er meldet Niederschlag bei 0,0 mm (Durchsicht 09.12.2026, Fund 6)
+  // Danach zählt die Sonne mit, wie bei WeatherPro (22.12.2026): Der Tagescode nennt das auffälligste Wetter des Tages
+  // (eine Stunde Nebel → „Nebel“), auch bei vielen Sonnenstunden. Maß ist der Sonnenanteil an der Tageslänge:
+  // ab 60 % Sonne, ab 15 % Sonne mit Wolke, darunter bleibt der Code der Quelle. Regen unter 1 mm ändert daran nichts;
+  // ab 1 mm mit mindestens 30 % Sonne steht Sonne mit Wolke und Tropfen. Schnee, Gewitter, gefrierender und starker Regen
+  // bleiben immer, ebenso ein Regencode ohne Mengenangabe (Gegenprüfung 22.12.2026).
+  var MILDER_REGEN = [51, 53, 55, 61, 63, 80, 81];
   function tagCode(t, d) {
-    return t.code >= 51 && trocken(t.regen) ? trockenCode(stundenDesTages(d, t.datum, 6, 18), 3) : t.code;
+    var code = t.code >= 51 && trocken(t.regen) ? trockenCode(stundenDesTages(d, t.datum, 6, 18), 3) : t.code;
+    if (code == null || t.sonneH == null || !t.tagH) return code;
+    var anteil = t.sonneH / t.tagH, regen = code >= 51;
+    if (regen && (t.regen == null || MILDER_REGEN.indexOf(code) < 0)) return code;
+    if (regen && t.regen >= 1) return anteil >= 0.3 ? 80 : code;
+    if (anteil >= 0.6) return 1;
+    if (anteil >= 0.15) return 2;
+    return code <= 2 ? 3 : code;
   }
   function spalteNacht(titel, st, tag) {
     var code = leitCode(st, tag.code);
