@@ -1558,6 +1558,79 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
 .vl-legende .vl-l-temp { background: var(--vl-temp); height: 2px; width: 12px; vertical-align: middle; }
 .vl-l-sonne { background: var(--vl-sonne); } .vl-l-regen { background: var(--vl-regen); } .vl-l-schnee { background: var(--vl-schnee); box-shadow: 0 0 0 1px var(--label-3); }
 
+/* ---- css/aussehen.css ---- */
+/* WetterPro Mannheim – Aussehen (22.12.2026), nach mannheim.css eingebunden.
+   Alles außer dem Blatt „Aussehen“ selbst greift nur mit <html data-aussehen>: ohne gespeicherte Einstellung bleibt die App wie bisher.
+   Die Werte (--aus-hg Hintergrund, --aus-t/--aus-a Glasfarbe und Deckkraft, --aus-filter Unschärfe, --aus-deck deckende Fläche) setzt
+   js/aussehen.js in <style id="aussehen-stil">. */
+
+/* Hintergrund: eine feste Fläche hinter der ganzen App (Farbe, Verlauf oder gemalter Himmel samt Schleier) */
+html[data-aussehen] { background: none; }
+html[data-aussehen]::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background-color: var(--aus-grund); background-image: var(--aus-hg); background-size: var(--aus-hg-gr); }
+html[data-aussehen] .blatt { background-color: var(--aus-grund); background-image: var(--aus-hg); background-size: var(--aus-hg-gr); }
+
+/* Kacheln aus Glas (--bg-2 ist durchscheinend); Unschärfe nur, wenn das Glas durchscheint (sonst --aus-filter: none) */
+html[data-aussehen] :is(.zeile-liste, .mo-tage, .mo-phasen, .mo-kopf, .wx-szs, .wx-aktuell, .wx-tage, .wx-spalten, .wx-verlauf, .fehler, .leer, .st-kachel, .st-jetzt, .warn-kachel, .feld) {
+  -webkit-backdrop-filter: var(--aus-filter); backdrop-filter: var(--aus-filter); box-shadow: inset 0 0 0 1px var(--aus-rand);
+}
+/* Untere Leiste aus Glas, mit mindestens 20 px Unschärfe, damit darunter durchlaufender Text nicht stört */
+html[data-aussehen] .tabbar { background: var(--glas-bg); -webkit-backdrop-filter: var(--aus-leiste-filter); backdrop-filter: var(--aus-leiste-filter); }
+/* Großes Meteogramm (Reiter Kurven) und seine Knopfleiste deckend: die Kurve läuft unter Achse und Knöpfen durch */
+html[data-aussehen] .g-mg { --bg-2: var(--aus-deck); --glas-bg: var(--aus-deck); }
+/* Verlauf im Reiter Wetter: Rand um Hoch/Tief-Zahlen und Punkt in der Fläche darunter statt durchsichtig */
+html[data-aussehen] .wx-verlauf .vl-mark, html[data-aussehen] .wx-verlauf .vl-punkt { stroke: var(--aus-deck); }
+/* Popups auf der Karte liegen über Kartenbildern: deckend */
+html[data-aussehen] .wm-windy-popup .leaflet-popup-content-wrapper, html[data-aussehen] .wm-windy-popup .leaflet-popup-tip { background: var(--aus-deck); }
+
+/* ---------- Blatt „Aussehen“: die App scheint dahinter durch (Vorschau beim Schieben) ---------- */
+#blatt-theme { background: none; isolation: isolate; --au-rot: #C4271C; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+#blatt-theme::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .88;
+  background-color: var(--aus-grund, var(--bg)); background-image: var(--aus-hg, none); background-size: var(--aus-hg-gr, auto); }
+@media (prefers-reduced-transparency: reduce) { #blatt-theme::before { opacity: 1; } }
+:root[data-theme="dark"] #blatt-theme { --au-rot: #FF6B60; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #blatt-theme { --au-rot: #FF6B60; } }
+
+.au-vorschau { margin: 0 var(--rand) var(--s2); height: 64px; border-radius: var(--r-kachel); display: flex; align-items: center; justify-content: center; overflow: hidden;
+  background-color: var(--aus-grund, var(--bg)); background-image: var(--aus-hg, none); background-size: var(--aus-hg-gr, auto); box-shadow: inset 0 0 0 1px var(--trenner); }
+.au-probe { padding: var(--s1) var(--s4); border-radius: var(--r-button); background: var(--bg-2); color: var(--label); font-size: var(--fs-subhead); font-weight: 600;
+  -webkit-backdrop-filter: var(--aus-filter, none); backdrop-filter: var(--aus-filter, none); box-shadow: inset 0 0 0 1px var(--aus-rand, transparent); }
+.au-block { margin: 0 var(--rand); }
+.au-segment button { padding: 0 var(--s1); }
+
+/* Regler: echte <input type="range"> mit 44 pt Höhe; darunter die Spur (Farbe, Warnbereich rot gestreift) */
+.au-regler { padding: var(--s3) var(--s4) var(--s2); }
+.zeile-liste > * + .au-regler, .zeile-liste > .au-regler + * { border-top: 1px solid var(--trenner); }
+.au-kopf { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); }
+.au-kopf label, .au-titel { font-size: var(--fs-body); font-weight: 600; }
+.au-kopf output { font-size: var(--fs-subhead); color: var(--label-2); text-align: right; }
+.au-feld { position: relative; height: var(--tap); }
+.au-spur { position: absolute; left: 14px; right: 14px; top: 50%; height: 8px; margin-top: -4px; border-radius: 4px; background: var(--fuellung); }
+.au-warn { position: absolute; top: -2px; bottom: -2px; border-radius: 4px; background: repeating-linear-gradient(135deg, #FF453A 0 4px, rgba(255,69,58,.35) 4px 8px); box-shadow: 0 0 0 1px rgba(255,69,58,.6); }
+.au-feld input[type=range] { position: absolute; inset: 0; width: 100%; height: var(--tap); margin: 0; padding: 0; background: transparent; -webkit-appearance: none; appearance: none; cursor: pointer; }
+.au-feld input[type=range]::-webkit-slider-runnable-track { height: var(--tap); background: transparent; border: 0; }
+.au-feld input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: 8px; border-radius: 50%; background: var(--daumen, #fff); border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+.au-feld input[type=range]::-moz-range-track { height: var(--tap); background: transparent; border: 0; }
+.au-feld input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--daumen, #fff); border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+.au-feld input[type=range]:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; border-radius: var(--r-button); }
+.au-ende { display: flex; justify-content: space-between; gap: var(--s3); font-size: var(--fs-footnote); color: var(--label-2); }
+.au-ende .au-warntext { color: var(--au-rot); font-weight: 600; }
+.au-hinweis { margin: var(--s2) 0 var(--s1); padding: var(--s2) var(--s3); border-radius: 10px; border: 1px solid var(--au-rot); background: color-mix(in srgb, var(--au-rot) 14%, transparent);
+  font-size: var(--fs-footnote); line-height: 1.4; color: var(--label); }
+.au-regler .segment { margin-top: var(--s2); }
+.au-klein { margin: var(--s2) 0 0; font-size: var(--fs-footnote); color: var(--label-2); line-height: 1.4; }
+
+/* Feste Bilder: je Zeile Tag und Nacht die sieben Wetterlagen als Kacheln (Tippfläche mindestens 44 pt) */
+.au-kachel-titel { margin-top: var(--s3); font-size: var(--fs-footnote); color: var(--label-2); }
+.au-kacheln { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s2); margin-top: var(--s1); }
+.au-kachel { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: var(--tap); padding: 0 0 2px; border-radius: 10px; font-size: var(--fs-caption); color: var(--label); }
+.au-kachel-bild { display: block; width: 100%; height: 46px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--trenner); }
+.au-kachel[aria-checked="true"] .au-kachel-bild { box-shadow: 0 0 0 3px var(--akzent-flaeche); }
+.au-kachel[aria-checked="true"] { font-weight: 600; }
+.au-kachel:active { opacity: .6; }
+
+.au-unten { margin-top: var(--s5); }
+.au-zurueck { width: 100%; justify-content: center; border: 0; background: transparent; color: var(--au-rot); font: inherit; font-weight: 600; cursor: pointer; }
+
 </style>
 </head>
 <body>
@@ -2399,11 +2472,9 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
     });
   };
 
-  // ---------- Darstellung: System / Hell / Dunkel (Apple-Fassung: keine Farbwelten mehr) ----------
+  // ---------- Hell / Dunkel: wie das Gerät, hell oder dunkel (gemerkt unter wpma-theme) ----------
   var THEMEN = [
-    { id: '', name: 'Wie das Gerät', text: 'Folgt der Einstellung „Hell/Dunkel" von iPhone, iPad oder Mac.' },
-    { id: 'light', name: 'Hell', text: 'Immer helle Flächen.' },
-    { id: 'dark', name: 'Dunkel', text: 'Immer dunkle Flächen.' }
+    { id: '', name: 'Wie das Gerät' }, { id: 'light', name: 'Hell' }, { id: 'dark', name: 'Dunkel' }
   ];
   WP.setzeTheme = function (id) {
     var t = THEMEN.filter(function (x) { return x.id === id; })[0] || THEMEN[0];
@@ -2412,20 +2483,7 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
     merk('theme', t.id);
     melde('theme', t);
   };
-  function themeBlatt(o) {
-    var html = '<div class="zeile-liste wahl">' + THEMEN.map(function (t) {
-      var an = t.id === WP.zustand.theme;
-      return '<div class="eintrag" data-theme-id="' + esc(t.id) + '" role="button" tabindex="0">' + WP.icons.haken.replace('class="ic"', 'class="ic' + (an ? '' : ' leer') + '"') +
-        '<div>' + esc(t.name) + '<small>' + esc(t.text) + '</small></div></div>';
-    }).join('') + '</div><div class="hinweis">Die Wahl gilt für alle Reiter und wird auf diesem Gerät gemerkt.</div>';
-    var b = WP.blattAuf('theme', html, { titel: 'Darstellung', zurueck: o && o.zurueck });
-    b.querySelectorAll('[data-theme-id]').forEach(function (z) {
-      z.addEventListener('click', function () {
-        WP.setzeTheme(z.dataset.themeId);
-        b.querySelectorAll('[data-theme-id]').forEach(function (x) { x.querySelector('.ic').classList.toggle('leer', x.dataset.themeId !== WP.zustand.theme); });
-      });
-    });
-  }
+  // Das Blatt dazu ist seit 22.12.2026 „Aussehen“ (js/aussehen.js): Hell/Dunkel, Farbe, Verlauf, Wetterbild, Glas
 
   // Höhe von Titelzeile und Hinweiszeile als --top-h bereitstellen (die Karte füllt den Rest des Bildschirms)
   function messeKopf() {
@@ -2465,9 +2523,10 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
     if (WP.worker && WP.worker.adresse()) return e('Lieblingskameras', WP.lieblingText(), 'liebling');
     return '<div class="eintrag" aria-disabled="true"><div>Lieblingskameras</div><span>' + WP.lieblingText() + '</span></div>';
   }
-  // Schalter über die ganze Zeile (Baustein M182): <button role="switch">, Wert in WP.merk(id), Standard an; klein: Hinweis unter dem Text
-  function schalter(id, t, klein) {
-    var an = WP.merk(id) !== false;
+  // Schalter über die ganze Zeile (Baustein M182): <button role="switch">, Wert in WP.merk(id), Standard an; klein: Hinweis unter dem Text;
+  // an: Zustand von außen (Blatt „Aussehen“ merkt selbst)
+  function schalter(id, t, klein, an) {
+    if (an === undefined) an = WP.merk(id) !== false;
     return '<button type="button" class="eintrag schalter-zeile" role="switch" data-schalter="' + id + '" aria-checked="' + an + '"><div>' + t +
       (klein ? '<small>' + klein + '</small>' : '') + '</div><span class="schalter" aria-hidden="true"></span></button>';
   }
@@ -2475,7 +2534,7 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
     var daten = WP.zustand.daten;
     var stand = daten ? new Date(daten.stand).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr' : '–';
     var theme = THEMEN.filter(function (x) { return x.id === WP.zustand.theme; })[0] || THEMEN[0];
-    var html = '<div class="band">Ansicht</div><div class="zeile-liste">' + e('Darstellung', esc(theme.name), 'theme') + e('Mond', 'Phase, Auf- und Untergang', 'mond') + lieblingEintrag() +
+    var html = '<div class="band">Ansicht</div><div class="zeile-liste">' + e('Aussehen', esc(theme.name) + (WP.aussehen ? ' · ' + esc(WP.aussehen.kurz()) : ''), 'theme') + e('Mond', 'Phase, Auf- und Untergang', 'mond') + lieblingEintrag() +
       schalter('liebling-band', 'Webcam-Bild auf der Startseite', 'Band mit den Lieblingskameras im Reiter Wetter') +
       schalter('aktuell-bild', 'Webcam als Hintergrund bei „Aktuell“', 'Flughafen-Kamera, nur mit Privat-Code') + '</div>' +
       '<div class="band">Orte</div><div class="zeile-liste">' + e('Orte und Favoriten', WP.zustand.orte.length + ' gespeichert', 'orte') + '</div>' +
@@ -2486,7 +2545,7 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
     var b = WP.blattAuf('einstellungen', html, { titel: 'Einstellungen' });
     var zurueck = { zurueck: einstellungenBlatt };
     var wege = {
-      theme: function () { themeBlatt(zurueck); },
+      theme: function () { WP.aussehenBlatt(zurueck); },
       liebling: function () { WP.lieblingBlatt(zurueck); },
       mond: function () { if (WP.mondBlatt) WP.mondBlatt(WP.zustand.daten); },
       orte: function () { orteBlatt(zurueck); },
@@ -2513,6 +2572,7 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
     });
   }
   WP.einstellungenBlatt = einstellungenBlatt;
+  WP.schalter = schalter;
 
   function einheitenBlatt(o) {
     var z = function (t, r) { return '<div class="eintrag"><div>' + t + '</div><span>' + r + '</span></div>'; };
@@ -2612,6 +2672,384 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
       else if (nachversuchOffen || (weg && Date.now() - weg > 10 * 60000)) WP.laden();   // nach einem Zeit-Abbruch gleich beim Zurückkehren
     });
   };
+})(window);
+
+/* ---- js/aussehen.js ---- */
+/* WetterPro Mannheim – Aussehen (22.12.2026): Hell/Dunkel, freie Farbe, Farbverlauf, gemaltes Wetterbild, Glas, Warnbereich.
+   Entwurf: Wetter Apps/entwurf-aussehen-2026-12-22 (PLAN.md, KONZEPT.md „Zweite Runde“, frei-1-einstellungen.png).
+   Gemerkt als ein Eintrag WP.merk('aussehen'). Ohne Eintrag (und nach „Zurücksetzen“) bleibt alles wie bisher: kein Attribut, kein Stil.
+   Mit Eintrag: <html data-aussehen> und <style id="aussehen-stil"> mit den Variablen für beide Darstellungen; die Regeln dazu stehen
+   in css/aussehen.css. Hell/Dunkel bleibt bei WP.setzeTheme (wpma-theme), die Schriftfarbe folgt weiter Hell/Dunkel.
+   Warnbereich: WCAG-Kontrast der Schrift gegen die ungünstigste Farbe des Hintergrunds (Schwelle 4,5 : 1), siehe bereich(). */
+(function (global) {
+  'use strict';
+  var WP = global.WP = global.WP || {};
+  var SCHWELLE = 4.5, SAETTIGUNG = 65;
+  var STANDARD = { v: 1, farbe: { h: 218, l: { hell: 94, dunkel: 7 } }, zweite: false, farbe2: { h: 300, l: { hell: 86, dunkel: 30 } },
+    richtung: 'senkrecht', bild: false, bildArt: 'wetter', bildFest: 'sonnig-tag', abdunkeln: 60, glas: 0, unschaerfe: 40 };
+  var RICHTUNGEN = [['senkrecht', 'Senkrecht'], ['schraeg', 'Schräg'], ['mitte', 'Von der Mitte']];
+  var TEXT = { hell: [11, 27, 51], dunkel: [255, 255, 255] }, WEISS = [255, 255, 255];   // --label hell/dunkel, Schrift im Kopf
+
+  // ---------- Farben rechnen ----------
+  function hsl(h, s, l) {
+    s /= 100; l /= 100;
+    var a = s * Math.min(l, 1 - l), f = function (n) { var k = (n + h / 30) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); };
+    return [f(0), f(8), f(4)];
+  }
+  function rgb(c) { return 'rgb(' + c.map(Math.round).join(',') + ')'; }
+  function hex(s) { return [1, 3, 5].map(function (i) { return parseInt(s.slice(i, i + 2), 16); }); }
+  function lum(c) { var w = c.map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * w[0] + 0.7152 * w[1] + 0.0722 * w[2]; }
+  function kontrast(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+  function mische(oben, deck, unten) { return oben.map(function (v, i) { return v * deck + unten[i] * (1 - deck); }); }   // Glas (oben, Deckkraft) über Grund
+  function farbe(f, modus) { return hsl(f.h, SAETTIGUNG, f.l[modus]); }
+  // Kacheln: dunkel im Farbton (wie #0F2346 bei Blau), hell weiß; Kopf im Farbton wie die Markenfarbe #0B2350
+  function tint(e, modus) { return modus === 'dunkel' ? hsl(e.farbe.h, 65, 17) : WEISS; }
+  function kopfTint(e) { return hsl(e.farbe.h, 76, 18); }
+  function weniger() { try { return matchMedia('(prefers-reduced-transparency: reduce)').matches; } catch (x) { return false; } }
+  function deckkraft(e) { return weniger() ? 1 : 1 - 0.95 * e.glas / 100; }
+  function kopfKraft(a) { return Math.min(0.96, a + 0.3); }      // Kopf und untere Leiste: immer etwas dichter als die Kacheln
+  function unscharfPx(e) { return Math.round(e.unschaerfe * 0.3); }
+  function modus() {
+    var t = WP.zustand && WP.zustand.theme;
+    if (t === 'dark') return 'dunkel';
+    if (t === 'light') return 'hell';
+    try { return matchMedia('(prefers-color-scheme: dark)').matches ? 'dunkel' : 'hell'; } catch (x) { return 'hell'; }
+  }
+
+  // ---------- Gemalte Himmel (nur CSS-Verläufe, keine Bilder) ----------
+  // verlauf: von oben nach unten; flecken: [x %, y %, Breite %, Höhe %, Farbe, Deckkraft] als weiche Ellipsen (Sonne, Mond, Wolken, Nebel);
+  // muster: Regen (Striche), Schnee und Sterne (Punkte). Für den Warnbereich zählt alles, was zu sehen ist, auch Schneeflocken und
+  // Sterne: hinter klarem Glas stehen sie scharf unter der Schrift.
+  var W = '255,255,255';
+  var HIMMEL = {
+    'sonnig-tag':    { art: 'sonnig', name: 'Sonnig', verlauf: ['#1558B8', '#3F8FE0', '#A7D3F5'], flecken: [[82, 12, 34, 18, '255,246,205', 1], [20, 32, 42, 8, W, 0.5], [70, 58, 46, 9, W, 0.35]] },
+    'wolkig-tag':    { art: 'wolkig', name: 'Wolkig', verlauf: ['#2F6DB5', '#6FA3D8', '#B5CFE6'], flecken: [[85, 10, 24, 12, '255,246,205', 0.9], [25, 22, 60, 13, W, 0.75], [75, 45, 65, 14, W, 0.6], [30, 72, 70, 15, W, 0.5]] },
+    'bedeckt-tag':   { art: 'bedeckt', name: 'Bedeckt', verlauf: ['#56616F', '#8B96A4', '#6B7684'], flecken: [[20, 14, 70, 14, '225,230,236', 0.55], [78, 34, 70, 15, '225,230,236', 0.45], [35, 62, 80, 16, '210,216,224', 0.4]] },
+    'nebel-tag':     { art: 'nebel', name: 'Nebel', verlauf: ['#9AA3AD', '#C4CAD0', '#A9B1B9'], flecken: [[50, 30, 120, 9, '236,239,242', 0.6], [40, 60, 130, 10, '236,239,242', 0.5], [60, 88, 120, 9, '236,239,242', 0.45]] },
+    'regen-tag':     { art: 'regen', name: 'Regen', verlauf: ['#3B4756', '#5D6B7B', '#45515F'], flecken: [[25, 12, 70, 13, '160,170,182', 0.5], [75, 30, 70, 14, '150,160,172', 0.4]], muster: 'regen' },
+    'schnee-tag':    { art: 'schnee', name: 'Schnee', verlauf: ['#8E9BAA', '#C9D3DE', '#E9EEF3'], flecken: [[30, 15, 70, 13, '235,240,245', 0.5]], muster: 'schnee' },
+    'gewitter-tag':  { art: 'gewitter', name: 'Gewitter', verlauf: ['#232A3A', '#3E4559', '#2A2F3F'], flecken: [[30, 30, 45, 22, '255,236,180', 0.3], [70, 15, 70, 14, '110,115,135', 0.45]], muster: 'regen' },
+    'sonnig-nacht':  { art: 'sonnig', name: 'Klar', verlauf: ['#050A1E', '#0D1B3F', '#1C2F5C'], flecken: [[78, 13, 11, 5.5, '255,255,240', 1], [78, 13, 30, 15, '255,255,240', 0.12]], muster: 'sterne' },
+    'wolkig-nacht':  { art: 'wolkig', name: 'Wolkig', verlauf: ['#0A1226', '#1A2848', '#2B3A5E'], flecken: [[80, 12, 10, 5, '255,255,240', 0.8], [30, 28, 70, 13, '170,180,210', 0.25], [70, 55, 70, 14, '170,180,210', 0.2]], muster: 'sterne' },
+    'bedeckt-nacht': { art: 'bedeckt', name: 'Bedeckt', verlauf: ['#12161F', '#232A36', '#1A1F29'], flecken: [[25, 18, 80, 15, '120,130,150', 0.3], [75, 50, 80, 16, '120,130,150', 0.25]] },
+    'nebel-nacht':   { art: 'nebel', name: 'Nebel', verlauf: ['#1C222B', '#343C47', '#262C35'], flecken: [[50, 32, 120, 9, '150,160,175', 0.35], [45, 64, 130, 10, '150,160,175', 0.3]] },
+    'regen-nacht':   { art: 'regen', name: 'Regen', verlauf: ['#0E131C', '#1D2531', '#141A24'], flecken: [[30, 15, 70, 13, '90,100,115', 0.35]], muster: 'regen' },
+    'schnee-nacht':  { art: 'schnee', name: 'Schnee', verlauf: ['#1A2233', '#2E3A50', '#3C4A63'], flecken: [[40, 20, 80, 14, '150,165,190', 0.3]], muster: 'schnee' },
+    'gewitter-nacht': { art: 'gewitter', name: 'Gewitter', verlauf: ['#0B0D17', '#1C1F33', '#12142A'], flecken: [[35, 30, 45, 22, '200,190,255', 0.3]], muster: 'regen' }
+  };
+  var ARTEN = ['sonnig', 'wolkig', 'bedeckt', 'nebel', 'regen', 'schnee', 'gewitter'];
+  // Wettercode (WMO, Open-Meteo) → Himmel; Unbekanntes gilt als bedeckt (wie WP.wetter)
+  function himmelFuer(code, tag) {
+    var c = +code, art = (c === 0 || c === 1) ? 'sonnig' : c === 2 ? 'wolkig' : (c === 45 || c === 48) ? 'nebel' :
+      ((c >= 51 && c <= 67) || (c >= 80 && c <= 82)) ? 'regen' : ((c >= 71 && c <= 77) || c === 85 || c === 86) ? 'schnee' : (c >= 95 && c <= 99) ? 'gewitter' : 'bedeckt';
+    return art + (tag === false ? '-nacht' : '-tag');
+  }
+  // Ebenen eines Himmels: { bild, groesse } je Ebene (oberste zuerst) und die Farbproben für den Warnbereich
+  function himmelEbenen(id) {
+    var h = HIMMEL[id], ebenen = [], proben = h.verlauf.map(hex);
+    var punkte = function (deck) { proben = proben.concat(h.verlauf.map(function (v) { return mische(WEISS, deck, hex(v)); })); };
+    if (h.muster === 'sterne') {
+      [[18, 10], [38, 22], [58, 7], [12, 36], [90, 40], [66, 30], [30, 48], [84, 4]].forEach(function (s, i) {
+        ebenen.push(['radial-gradient(' + (i % 2 ? 1.5 : 2) + 'px ' + (i % 2 ? 1.5 : 2) + 'px at ' + s[0] + '% ' + s[1] + '%, rgba(255,255,255,.95), rgba(255,255,255,0))', 'auto']);
+      });
+      punkte(0.95);
+    }
+    if (h.muster === 'schnee') {
+      ebenen.push(['radial-gradient(circle, rgba(255,255,255,.85) 0 1.6px, rgba(255,255,255,0) 2.4px)', '26px 31px']);
+      ebenen.push(['radial-gradient(circle, rgba(255,255,255,.6) 0 1.2px, rgba(255,255,255,0) 2px)', '41px 37px']);
+      punkte(0.85);
+    }
+    if (h.muster === 'regen') {
+      ebenen.push(['repeating-linear-gradient(105deg, rgba(210,225,245,0) 0 11px, rgba(210,225,245,.22) 11px 12px)', 'auto']);
+      proben = proben.concat(h.verlauf.map(function (v) { return mische([210, 225, 245], 0.22, hex(v)); }));
+    }
+    var grund = proben.slice(0, h.verlauf.length);
+    h.flecken.forEach(function (f) {
+      ebenen.push(['radial-gradient(' + f[2] + '% ' + f[3] + '% at ' + f[0] + '% ' + f[1] + '%, rgba(' + f[4] + ',' + f[5] + '), rgba(' + f[4] + ',0) 70%)', 'auto']);
+      var fc = f[4].split(',').map(Number);
+      grund.forEach(function (g) { proben.push(mische(fc, f[5], g)); });
+    });
+    ebenen.push(['linear-gradient(' + h.verlauf.join(', ') + ')', 'auto']);
+    return { ebenen: ebenen, proben: proben };
+  }
+  function liste(ebenen, i) { return ebenen.map(function (x) { return x[i]; }).join(', '); }
+
+  // ---------- Hintergrund aus den Einstellungen ----------
+  // bild/groesse: Werte für background-image/-size; proben: mögliche Farben unter der Schrift; mittel: Durchschnitt (deckende Flächen)
+  function hintergrund(e, m) {
+    var ebenen, proben;
+    if (e.bild) {
+      var h = himmelEbenen(himmelId(e)), schleier = m === 'dunkel' ? [0, 0, 0] : WEISS, d = Math.round(e.abdunkeln * 0.9) / 100;
+      ebenen = [['linear-gradient(rgba(' + schleier + ',' + d + '), rgba(' + schleier + ',' + d + '))', 'auto']].concat(h.ebenen);
+      proben = h.proben.map(function (p) { return mische(schleier, d, p); });
+    } else {
+      var c1 = farbe(e.farbe, m);
+      if (!e.zweite) { ebenen = [['linear-gradient(' + rgb(c1) + ', ' + rgb(c1) + ')', 'auto']]; proben = [c1]; }
+      else {
+        var c2 = farbe(e.farbe2, m), paar = rgb(c1) + ', ' + rgb(c2);
+        ebenen = [[e.richtung === 'schraeg' ? 'linear-gradient(160deg, ' + paar + ')' : e.richtung === 'mitte' ? 'radial-gradient(ellipse at 50% 40%, ' + paar + ')' : 'linear-gradient(' + paar + ')', 'auto']];
+        proben = [];
+        for (var i = 0; i <= 10; i++) proben.push(mische(c2, i / 10, c1));   // Verläufe mischen in sRGB: 11 Punkte decken den dunkelsten/hellsten Punkt ab
+      }
+    }
+    var mittel = [0, 1, 2].map(function (k) { return proben.reduce(function (s, p) { return s + p[k]; }, 0) / proben.length; });
+    return { bild: liste(ebenen, 0), groesse: liste(ebenen, 1), proben: proben, mittel: mittel };
+  }
+  function himmelId(e) {
+    if (e.bildArt === 'fest') return e.bildFest;
+    var a = WP.zustand && WP.zustand.daten && WP.zustand.daten.aktuell;
+    if (a) return himmelFuer(a.code, a.istTag !== false);
+    var std = new Date().getHours();   // noch keine Daten: wolkig, Tag oder Nacht nach der Uhr
+    return himmelFuer(2, std >= 7 && std < 18);
+  }
+
+  // ---------- Kontrast und Warnbereich ----------
+  // Schrift direkt auf dem Hintergrund (Abschnittsköpfe, Hinweise): ungünstigste Farbprobe
+  function blankKontrast(e, m) { return Math.min.apply(null, hintergrund(e, m).proben.map(function (p) { return kontrast(TEXT[m], p); })); }
+  // Schrift auf Glas: Kacheln (Schrift hell/dunkel) und Kopf (weiße Schrift) über jeder Farbprobe
+  function glasKontrast(e, m, proben) {
+    var a = deckkraft(e), t = tint(e, m), k = kopfTint(e), ka = kopfKraft(a);
+    return Math.min.apply(null, (proben || hintergrund(e, m).proben).map(function (p) { return Math.min(kontrast(TEXT[m], mische(t, a, p)), kontrast(WEISS, mische(k, ka, p))); }));
+  }
+  function kopie(e) { return JSON.parse(JSON.stringify(e)); }
+  // Regler mit Warnbereich: wann ein Wert schwer lesbar ist (x = Kopie der Einstellung, proben = Hintergrund, falls er vom Regler nicht abhängt)
+  var WARN = {
+    helligkeit: function (x, m, v) { x.farbe.l[m] = v; return !x.bild && kontrast(TEXT[m], farbe(x.farbe, m)) < SCHWELLE; },
+    helligkeit2: function (x, m, v) { x.farbe2.l[m] = v; return !x.bild && x.zweite && kontrast(TEXT[m], farbe(x.farbe2, m)) < SCHWELLE; },
+    abdunkeln: function (x, m, v) { x.abdunkeln = v; return x.bild && blankKontrast(x, m) < SCHWELLE; },
+    glas: function (x, m, v, proben) { x.glas = v; return glasKontrast(x, m, proben) < SCHWELLE; }
+  };
+  // Zusammenhängende Bereiche [von, bis] über alle Reglerwerte
+  function bereich(id, e, m, max) {
+    var r = [], von = null, x = kopie(e), proben = id === 'glas' ? hintergrund(e, m).proben : null;
+    for (var v = 0; v <= max + 1; v++) {
+      var s = v <= max && WARN[id](x, m, v, proben);
+      if (s && von === null) von = v;
+      if (!s && von !== null) { r.push([von, v - 1]); von = null; }
+    }
+    return r;
+  }
+
+  // ---------- Speichern, prüfen, anwenden ----------
+  function zahl(x, min, max) { return typeof x === 'number' && isFinite(x) && x >= min && x <= max; }
+  function farbeOk(f) { return !!f && typeof f === 'object' && zahl(f.h, 0, 360) && !!f.l && typeof f.l === 'object' && zahl(f.l.hell, 0, 100) && zahl(f.l.dunkel, 0, 100); }
+  // Gespeicherter Wert nur, wenn alles stimmt; sonst (kaputt, alte Fassung) gilt das bisherige Aussehen
+  function pruefe(g) {
+    if (!g || typeof g !== 'object' || Array.isArray(g) || g.v !== 1) return null;
+    if (!farbeOk(g.farbe) || !farbeOk(g.farbe2) || typeof g.zweite !== 'boolean' || typeof g.bild !== 'boolean' ||
+      !RICHTUNGEN.some(function (r) { return r[0] === g.richtung; }) || (g.bildArt !== 'wetter' && g.bildArt !== 'fest') ||
+      !Object.prototype.hasOwnProperty.call(HIMMEL, g.bildFest) || !zahl(g.abdunkeln, 0, 100) || !zahl(g.glas, 0, 100) || !zahl(g.unschaerfe, 0, 100)) return null;
+    return { v: 1, farbe: { h: g.farbe.h, l: { hell: g.farbe.l.hell, dunkel: g.farbe.l.dunkel } }, zweite: g.zweite,
+      farbe2: { h: g.farbe2.h, l: { hell: g.farbe2.l.hell, dunkel: g.farbe2.l.dunkel } }, richtung: g.richtung, bild: g.bild, bildArt: g.bildArt,
+      bildFest: g.bildFest, abdunkeln: g.abdunkeln, glas: g.glas, unschaerfe: g.unschaerfe };
+  }
+  function gespeichert() { return pruefe(WP.merk('aussehen')); }
+
+  // Variablen einer Darstellung (Hintergrund, Kachelfarbe, Schriftabstufungen)
+  function variablen(e, m) {
+    var hg = hintergrund(e, m), dunkel = m === 'dunkel';
+    return ['--aus-hg: ' + hg.bild, '--aus-hg-gr: ' + hg.groesse, '--aus-grund: ' + rgb(hg.mittel), '--bg: ' + rgb(hg.mittel), '--aus-t: ' + tint(e, m).join(','),
+      dunkel ? '--label-2: rgba(255,255,255,.78); --label-3: rgba(255,255,255,.45); --trenner: rgba(255,255,255,.2); --fuellung: rgba(255,255,255,.16); --segment-an: rgba(255,255,255,.24)'
+             : '--label-2: rgba(11,27,51,.72); --segment-an: rgba(255,255,255,.9)'].join('; ') + ';';
+  }
+  function stilText(e) {
+    var a = 1 - 0.95 * e.glas / 100, px = unscharfPx(e), ka = kopfKraft(a), ta = Math.min(1, a + 0.3), s = 'html:root[data-aussehen]';
+    // Deckkraft und Unschärfe gelten in beiden Darstellungen; „Weniger Transparenz“ (unten) setzt sie zurück auf deckend
+    var glas = s + ' { --aus-a: ' + a + '; --aus-ta: ' + ta + '; --aus-ka: ' + ka + '; --aus-filter: ' + (a < 1 && px > 0 ? 'blur(' + px + 'px)' : 'none') +
+      '; --aus-leiste-filter: ' + (ta < 1 ? 'blur(' + Math.max(20, px) + 'px)' : 'none') + '; --aus-rand: ' + (a < 1 ? 'rgba(255,255,255,.16)' : 'transparent') +
+      '; --kopf-glas: rgba(' + kopfTint(e).join(',') + ', var(--aus-ka)); --bg-2: rgba(var(--aus-t), var(--aus-a)); --glas-bg: rgba(var(--aus-t), var(--aus-ta));' +
+      ' --aus-deck: color-mix(in srgb, rgb(var(--aus-t)) calc(var(--aus-a) * 100%), var(--aus-grund)); }\n';
+    return glas +
+      s + ' { ' + variablen(e, 'hell') + ' }\n' +
+      '@media (prefers-color-scheme: dark) { ' + s + ':not([data-theme="light"]) { ' + variablen(e, 'dunkel') + ' } }\n' +
+      s + '[data-theme="dark"] { ' + variablen(e, 'dunkel') + ' }\n' +
+      '@media (prefers-reduced-transparency: reduce) { ' + s + ' { --aus-a: 1; --aus-ta: 1; --aus-ka: 1; --aus-filter: none; --aus-leiste-filter: none; --aus-rand: transparent; } }\n';
+  }
+  function anwenden() {
+    var w = document.documentElement, stil = document.getElementById('aussehen-stil'), e = gespeichert(), css = null;
+    if (e) { try { css = stilText(e); } catch (x) { console.warn(x); } }
+    if (!css) {
+      w.removeAttribute('data-aussehen'); w.removeAttribute('data-himmel');
+      if (stil) stil.remove();
+      return;
+    }
+    if (!stil) { stil = document.createElement('style'); stil.id = 'aussehen-stil'; document.head.appendChild(stil); }
+    if (stil.textContent !== css) stil.textContent = css;
+    w.setAttribute('data-aussehen', e.bild ? 'bild' : e.zweite ? 'verlauf' : 'farbe');
+    if (e.bild) w.setAttribute('data-himmel', himmelId(e)); else w.removeAttribute('data-himmel');
+  }
+  // Kurzer Stand für die Zeile in den Einstellungen
+  function kurz() { var e = gespeichert(); return !e ? 'Standard' : e.bild ? 'Wetterbild' : e.zweite ? 'Farbverlauf' : 'Eigene Farbe'; }
+
+  // ---------- Blatt „Aussehen“ ----------
+  var offen = null;   // { b, e } solange das Blatt offen ist; e = Einstellung, die die Regler zeigen (gespeichert oder Standard)
+  var FARBNAMEN = [[15, 'Rot'], [40, 'Orange'], [65, 'Gelb'], [150, 'Grün'], [190, 'Türkis'], [250, 'Blau'], [285, 'Violett'], [335, 'Magenta'], [361, 'Rot']];
+  function farbname(h) { for (var i = 0; i < FARBNAMEN.length; i++) if (h < FARBNAMEN[i][0]) return FARBNAMEN[i][1]; return 'Rot'; }
+  function stufe(v, namen) { return v === 0 ? namen[0] : v <= 35 ? namen[1] : v <= 70 ? namen[2] : namen[3]; }
+  // Je Regler: Titel, Grenzen, Beschriftung der Enden, Wert lesen/schreiben, Text des Werts, Spur
+  function regelDef(id, m) {
+    var hell = m === 'hell';
+    var R = {
+      farbton: { titel: 'Farbton', max: 360, enden: ['Rot', 'Rot'], lies: function (e) { return e.farbe.h; }, setz: function (e, v) { e.farbe.h = v; },
+        text: function (v) { return farbname(v); }, spur: regenbogen(), daumen: function (e) { return rgb(hsl(e.farbe.h, SAETTIGUNG, 50)); } },
+      helligkeit: { titel: 'Helligkeit', max: 100, enden: ['dunkler', 'heller'], lies: function (e) { return e.farbe.l[m]; }, setz: function (e, v) { e.farbe.l[m] = v; },
+        text: function (v) { return v + ' %'; }, spur: function (e) { return 'linear-gradient(to right, #000, ' + rgb(hsl(e.farbe.h, SAETTIGUNG, 50)) + ', #fff)'; },
+        warnEnde: hell ? 'zu dunkel für schwarze Schrift' : 'zu hell für weiße Schrift' },
+      farbton2: { titel: 'Farbton', max: 360, enden: ['Rot', 'Rot'], lies: function (e) { return e.farbe2.h; }, setz: function (e, v) { e.farbe2.h = v; },
+        text: function (v) { return farbname(v); }, spur: regenbogen(), daumen: function (e) { return rgb(hsl(e.farbe2.h, SAETTIGUNG, 50)); } },
+      helligkeit2: { titel: 'Helligkeit', max: 100, enden: ['dunkler', 'heller'], lies: function (e) { return e.farbe2.l[m]; }, setz: function (e, v) { e.farbe2.l[m] = v; },
+        text: function (v) { return v + ' %'; }, spur: function (e) { return 'linear-gradient(to right, #000, ' + rgb(hsl(e.farbe2.h, SAETTIGUNG, 50)) + ', #fff)'; },
+        warnEnde: hell ? 'zu dunkel für schwarze Schrift' : 'zu hell für weiße Schrift' },
+      abdunkeln: { titel: hell ? 'Bild aufhellen' : 'Bild abdunkeln', max: 100, enden: ['Bild pur', hell ? 'hell' : 'dunkel'], lies: function (e) { return e.abdunkeln; }, setz: function (e, v) { e.abdunkeln = v; },
+        text: function (v) { return v + ' %'; }, warnEnde: 'schwer lesbar' },
+      glas: { titel: 'Glasstärke', max: 100, enden: ['deckend', 'durchscheinend'], lies: function (e) { return e.glas; }, setz: function (e, v) { e.glas = v; },
+        text: function (v) { return stufe(v, ['deckend', 'leicht durchscheinend', 'durchscheinend', 'sehr durchscheinend']); }, warnEnde: 'schwer lesbar' },
+      unschaerfe: { titel: 'Unschärfe hinter dem Glas', max: 100, enden: ['klar', 'milchig'], lies: function (e) { return e.unschaerfe; }, setz: function (e, v) { e.unschaerfe = v; },
+        text: function (v) { return stufe(v, ['klar', 'leicht', 'mittel', 'milchig']); } }
+    };
+    return R[id];
+  }
+  function regenbogen() { return function () { return 'linear-gradient(to right' + [0, 30, 60, 120, 180, 240, 300, 360].map(function (h) { return ', ' + rgb(hsl(h, SAETTIGUNG, 50)); }).join('') + ')'; }; }
+  function reglerHtml(id, e, m, name) {
+    var d = regelDef(id, m), v = d.lies(e), esc = WP.esc;
+    return '<div class="au-regler" data-regler="' + id + '">' +
+      '<div class="au-kopf"><label for="au-' + id + '">' + esc(d.titel) + '</label><output id="au-' + id + '-wert" for="au-' + id + '">' + esc(d.text(v)) + '</output></div>' +
+      '<div class="au-feld"><div class="au-spur"></div>' +
+      '<input type="range" id="au-' + id + '" min="0" max="' + d.max + '" step="1" value="' + v + '" aria-label="' + esc(name) + '" aria-describedby="au-' + id + '-hinweis"></div>' +
+      '<div class="au-ende" aria-hidden="true"><span>' + esc(d.enden[0]) + '</span><span>' + esc(d.enden[1]) + '</span></div>' +
+      '<div class="au-hinweis" id="au-' + id + '-hinweis" role="status" hidden></div></div>';
+  }
+  function segment(name, wert, optionen, label) {
+    return '<div class="segment au-segment" role="radiogroup" aria-label="' + WP.esc(label) + '">' + optionen.map(function (o) {
+      return '<button type="button" role="radio" data-' + name + '="' + o[0] + '" aria-checked="' + (o[0] === wert) + '">' + WP.esc(o[1]) + '</button>';
+    }).join('') + '</div>';
+  }
+  function kachelStil(id) { var h = himmelEbenen(id); return 'background-image:' + liste(h.ebenen, 0) + ';background-size:' + liste(h.ebenen, 1); }
+
+  function blatt(o) {
+    var b = WP.blattAuf('theme', '<div id="au-inhalt"></div>', { titel: 'Aussehen', zurueck: o && o.zurueck });
+    offen = { b: b, e: gespeichert() || kopie(STANDARD) };
+    zeichnen();
+  }
+  function zeichnen() {
+    if (!offen) return;
+    var e = offen.e, m = modus(), ziel = offen.b.querySelector('#au-inhalt'), scroll = offen.b.querySelector('.inhalt').scrollTop;
+    var html = '<div class="au-vorschau" aria-hidden="true"><span class="au-probe">Aa · 12°</span></div>' +
+      '<div class="band">Hell oder dunkel</div><div class="au-block">' +
+      segment('theme-id', WP.zustand.theme, [['', 'Wie das Gerät'], ['light', 'Hell'], ['dark', 'Dunkel']], 'Hell oder dunkel') + '</div>' +
+      '<div class="band">Erste Farbe</div><div class="zeile-liste">' + reglerHtml('farbton', e, m, 'Farbton der ersten Farbe') + reglerHtml('helligkeit', e, m, 'Helligkeit der ersten Farbe') + '</div>' +
+      (e.bild ? '<div class="hinweis">Mit Wetterbild färbt der Farbton nur Glas und Kopfzeile.</div>' : '') +
+      '<div class="band">Farbverlauf</div><div class="zeile-liste">' + WP.schalter('au-zweite', 'Zweite Farbe dazu', '', e.zweite) +
+      (e.zweite ? reglerHtml('farbton2', e, m, 'Farbton der zweiten Farbe') + reglerHtml('helligkeit2', e, m, 'Helligkeit der zweiten Farbe') +
+        '<div class="au-regler"><div class="au-kopf"><span class="au-titel">Richtung</span></div>' + segment('richtung', e.richtung, RICHTUNGEN, 'Richtung des Verlaufs') + '</div>' : '') + '</div>' +
+      '<div class="band">Hintergrund</div><div class="zeile-liste">' + WP.schalter('au-bild', 'Wetterbild im Hintergrund', 'Gemalter Himmel statt Farbe oder Verlauf', e.bild) +
+      (e.bild ? '<div class="au-regler">' + segment('bild-art', e.bildArt, [['wetter', 'Passend zum Wetter'], ['fest', 'Festes Bild']], 'Welches Bild') +
+        (e.bildArt === 'fest' ? kacheln(e) : '<p class="au-klein">Wechselt mit Wetterlage und Tageszeit des gewählten Orts, gerade: <span id="au-gerade"></span>.</p>') + '</div>' +
+        reglerHtml('abdunkeln', e, m, m === 'hell' ? 'Bild aufhellen' : 'Bild abdunkeln') : '') + '</div>' +
+      '<div class="band">Glas</div><div class="zeile-liste">' + reglerHtml('glas', e, m, 'Glasstärke') + reglerHtml('unschaerfe', e, m, 'Unschärfe hinter dem Glas') + '</div>' +
+      (weniger() ? '<div class="hinweis">Auf diesem Gerät ist „Transparenz reduzieren“ an: das Glas bleibt deckend.</div>' : '') +
+      '<div class="zeile-liste au-unten"><button type="button" class="eintrag au-zurueck" id="au-zuruecksetzen">Aussehen zurücksetzen</button></div>' +
+      '<div class="hinweis">Gilt für alle Reiter und wird nur auf diesem Gerät gemerkt. Rot gestreift: dort wird Schrift schwer lesbar. Zurücksetzen stellt das bisherige Aussehen her, „Hell oder dunkel“ bleibt.</div>';
+    ziel.innerHTML = html;
+    verdrahten(ziel);
+    aktualisieren();
+    offen.b.querySelector('.inhalt').scrollTop = scroll;
+  }
+  function kacheln(e) {
+    var zeile = function (z, titel) {
+      return '<div class="au-kachel-titel">' + titel + '</div><div class="au-kacheln" role="radiogroup" aria-label="Festes Bild, ' + titel + '">' + ARTEN.map(function (a) {
+        var id = a + '-' + z;
+        return '<button type="button" class="au-kachel" role="radio" data-himmel-wahl="' + id + '" aria-checked="' + (e.bildFest === id) + '"><span class="au-kachel-bild" style="' + kachelStil(id) + '"></span>' + WP.esc(HIMMEL[id].name) + '</button>';
+      }).join('') + '</div>';
+    };
+    return zeile('tag', 'Tag') + zeile('nacht', 'Nacht');
+  }
+  // Eine Änderung: merken, sofort anwenden, Blatt nachführen
+  function aendern(fn, neu) {
+    fn(offen.e);
+    WP.merk('aussehen', offen.e);
+    anwenden();
+    if (neu) zeichnen(); else aktualisieren();
+  }
+  function verdrahten(z) {
+    z.querySelectorAll('input[type=range]').forEach(function (r) {
+      var id = r.id.slice(3);
+      r.addEventListener('input', function () { var v = +r.value; aendern(function (e) { regelDef(id, modus()).setz(e, v); }); });
+    });
+    z.querySelectorAll('[data-theme-id]').forEach(function (k) { k.addEventListener('click', function () { WP.setzeTheme(k.dataset.themeId); }); });
+    z.querySelectorAll('[data-richtung]').forEach(function (k) { k.addEventListener('click', function () { aendern(function (e) { e.richtung = k.dataset.richtung; }, true); }); });
+    z.querySelectorAll('[data-bild-art]').forEach(function (k) { k.addEventListener('click', function () { aendern(function (e) { e.bildArt = k.dataset.bildArt; }, true); }); });
+    z.querySelectorAll('[data-himmel-wahl]').forEach(function (k) { k.addEventListener('click', function () { aendern(function (e) { e.bildFest = k.dataset.himmelWahl; }, true); }); });
+    z.querySelectorAll('[data-schalter]').forEach(function (k) {
+      k.addEventListener('click', function () { var an = k.getAttribute('aria-checked') !== 'true'; aendern(function (e) { if (k.dataset.schalter === 'au-zweite') e.zweite = an; else e.bild = an; }, true); });
+    });
+    z.querySelector('#au-zuruecksetzen').addEventListener('click', function () {
+      WP.vergiss('aussehen');
+      offen.e = kopie(STANDARD);
+      anwenden();
+      zeichnen();
+    });
+  }
+  // Werte, Spuren, Warnbereiche und Hinweise neu, ohne das Blatt neu zu bauen (ein gezogener Regler bleibt gefasst)
+  function aktualisieren() {
+    if (!offen) return;
+    var e = offen.e, m = modus(), gerade = offen.b.querySelector('#au-gerade');
+    if (gerade) gerade.textContent = HIMMEL[himmelId(e)].name + (/nacht$/.test(himmelId(e)) ? ' (Nacht)' : '');
+    offen.b.querySelectorAll('.au-regler[data-regler]').forEach(function (z) {
+      var id = z.dataset.regler, d = regelDef(id, m), r = z.querySelector('input'), v = d.lies(e);
+      if (+r.value !== v && document.activeElement !== r) r.value = v;
+      var spur = z.querySelector('.au-spur');
+      spur.style.background = d.spur ? d.spur(e) : '';
+      if (d.daumen) r.style.setProperty('--daumen', d.daumen(e));
+      var zonen = WARN[id] ? bereich(id, e, m, d.max) : [], drin = zonen.some(function (b) { return v >= b[0] && v <= b[1]; });
+      r.dataset.warn = zonen.map(function (b) { return b[0] + '-' + b[1]; }).join(',');
+      spur.innerHTML = zonen.map(function (b) {
+        var l = Math.max(0, b[0] - 0.5) / d.max * 100, rr = Math.min(d.max, b[1] + 0.5) / d.max * 100;
+        return '<span class="au-warn" data-von="' + b[0] + '" data-bis="' + b[1] + '" style="left:' + l.toFixed(2) + '%;width:' + (rr - l).toFixed(2) + '%"></span>';
+      }).join('');
+      // Ende der Spur, an dem der Warnbereich liegt: Beschriftung rot statt „heller“/„durchscheinend“
+      var enden = z.querySelectorAll('.au-ende span');
+      enden[0].textContent = zonen.some(function (b) { return b[0] === 0; }) && d.warnEnde ? d.warnEnde : d.enden[0];
+      enden[1].textContent = zonen.some(function (b) { return b[1] === d.max; }) && d.warnEnde ? d.warnEnde : d.enden[1];
+      enden[0].classList.toggle('au-warntext', enden[0].textContent !== d.enden[0]);
+      enden[1].classList.toggle('au-warntext', enden[1].textContent !== d.enden[1]);
+      z.querySelector('output').textContent = d.text(v);
+      r.setAttribute('aria-valuetext', d.text(v) + (drin ? ', schwer lesbar' : ''));
+      var h = z.querySelector('.au-hinweis'), text = drin ? hinweis(id, m, e, zonen, v, d.max) : '';
+      h.hidden = !drin;
+      if (h.textContent !== text) h.textContent = text;
+    });
+  }
+  // Hinweis im Warnbereich: was los ist und wohin der Regler muss (nächster gut lesbarer Wert)
+  function hinweis(id, m, e, zonen, v, max) {
+    var gut = null;
+    for (var s = 1; s <= max && gut === null; s++) {
+      [v - s, v + s].forEach(function (w) { if (gut === null && w >= 0 && w <= max && !zonen.some(function (b) { return w >= b[0] && w <= b[1]; })) gut = w; });
+    }
+    var weg = gut === null ? '' : 'Regler ' + (gut < v ? 'nach links' : 'nach rechts') + ' schieben, bis er vor der roten Markierung steht';
+    var anders = m === 'dunkel' ? '„Hell“' : '„Dunkel“';
+    var was = {
+      helligkeit: m === 'dunkel' ? 'Weiße Schrift ist auf so heller Farbe schwer lesbar.' : 'Dunkle Schrift ist auf so dunkler Farbe schwer lesbar.',
+      abdunkeln: 'Schrift direkt auf dem Bild ist so schwer lesbar.',
+      glas: 'Auf diesem Hintergrund ist die Schrift hinter so durchscheinendem Glas schwer lesbar.'
+    }[id === 'helligkeit2' ? 'helligkeit' : id];
+    var sonst = id === 'glas' ? (e.bild ? ' oder „Bild ' + (m === 'dunkel' ? 'abdunkeln' : 'aufhellen') + '“ erhöhen' : ' oder die Helligkeit der Farbe ändern') : ' oder oben ' + anders + ' wählen';
+    return '⚠ ' + was + ' Empfehlung: ' + (weg ? weg + sonst : (id === 'glas' ? 'Glas deckend stellen' : 'oben ' + anders + ' wählen')) + '.';
+  }
+
+  // Wetter, Hell/Dunkel und Geräte-Einstellungen ändern Bild und Warnbereich
+  WP.bei('daten', function () { anwenden(); if (offen && WP.zustand.blatt === offen.b) aktualisieren(); });
+  WP.bei('theme', function () { if (offen && WP.zustand.blatt === offen.b) zeichnen(); });
+  try {
+    ['(prefers-color-scheme: dark)', '(prefers-reduced-transparency: reduce)'].forEach(function (q) {
+      var mq = matchMedia(q), fn = function () { if (offen && WP.zustand.blatt === offen.b) zeichnen(); };
+      if (mq.addEventListener) mq.addEventListener('change', fn); else if (mq.addListener) mq.addListener(fn);
+    });
+  } catch (x) { }
+
+  WP.aussehen = { anwenden: anwenden, kurz: kurz, himmelFuer: himmelFuer, standard: function () { return kopie(STANDARD); }, HIMMEL: HIMMEL };
+  WP.aussehenBlatt = blatt;
+  anwenden();   // gleich beim Laden, damit die App nicht erst im alten Aussehen aufblitzt
 })(window);
 
 /* ---- js/speicher.js ---- */
