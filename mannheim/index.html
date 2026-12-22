@@ -1558,6 +1558,10 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
 .vl-legende .vl-l-temp { background: var(--vl-temp); height: 2px; width: 12px; vertical-align: middle; }
 .vl-l-sonne { background: var(--vl-sonne); } .vl-l-regen { background: var(--vl-regen); } .vl-l-schnee { background: var(--vl-schnee); box-shadow: 0 0 0 1px var(--label-3); }
 
+/* Untere Leiste und Blätter: hält iOS die Seite nach dem Wiederöffnen für zu kurz, rückt js/app.js (leistePruefen) sie um die
+   fehlende Höhe nach unten (Fund 22.12.2026). Ohne die Variable bleibt alles bei bottom: 0. */
+.tabbar, .blatt { bottom: calc(0px - var(--leiste-runter, 0px)); }
+
 /* ---- css/aussehen.css ---- */
 /* WetterPro Mannheim – Aussehen (22.12.2026), nach mannheim.css eingebunden.
    Alles außer dem Blatt „Aussehen“ selbst greift nur mit <html data-aussehen>: ohne gespeicherte Einstellung bleibt die App wie bisher.
@@ -2493,6 +2497,47 @@ html[data-aussehen] .wm-windy-popup .leaflet-popup-content-wrapper, html[data-au
   }
   WP.messeKopf = messeKopf;
 
+  // ---------- Untere Leiste hängt nach dem Wiederöffnen mitten im Bild (iPhone, Home-Bildschirm-App; Fund 22.12.2026) ----------
+  // Beobachtung (Bildschirmfoto): Die Leiste steht rund 338 pt über dem Bildschirmrand, der Inhalt läuft darunter weiter. Das ist
+  // etwa eine Tastaturhöhe: iOS hält die Seite nach der Rückkehr offenbar noch für so kurz wie mit offener Tastatur, und
+  // „position: fixed; bottom: 0“ hängt an dieser zu kurzen Höhe. Am Mac nicht nachstellbar (selten, nur am Gerät), deshalb:
+  // erkennen (Seite deutlich kürzer als die größte je gesehene Höhe bei gleicher Breite, ohne Fokus in einem Eingabefeld),
+  // Leiste und Blätter um die fehlende Höhe nach unten rücken (--leiste-runter, css/mannheim.css), iOS zum Neumessen anstoßen
+  // und den Vorfall zählen (wpma-leiste-diag, sichtbar unter Einstellungen → Über), damit sich die Vermutung belegen lässt.
+  var LEISTE_SPRUNG = 100, leisteKrank = false;
+  function leisteSetze(px) {
+    var st = document.documentElement.style;
+    if (px > 0) st.setProperty('--leiste-runter', px + 'px'); else st.removeProperty('--leiste-runter');
+  }
+  function leistePruefen(erzwungen) {
+    var de = document.documentElement, b = global.innerWidth, h = de.clientHeight, f = document.activeElement;
+    var alsApp = erzwungen === true || navigator.standalone === true || !!(global.matchMedia && matchMedia('(display-mode: standalone)').matches);
+    if (!alsApp || !(b < h) || (f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName))) { leisteSetze(0); return; }
+    var m = merk('hoehe'), soll = m && m.b === b && m.h > 0 ? m.h : 0;
+    if (h >= soll || soll - h < LEISTE_SPRUNG) {
+      if (h > soll) merk('hoehe', { b: b, h: h });
+      if (leisteKrank) { leisteKrank = false; var d = merk('leiste-diag'); if (d) { d.geheilt = true; merk('leiste-diag', d); } }
+      leisteSetze(0); return;
+    }
+    leisteSetze(soll - h);
+    if (leisteKrank) return;
+    leisteKrank = true;
+    var alt = merk('leiste-diag'), vv = global.visualViewport;
+    merk('leiste-diag', { n: ((alt && alt.n) || 0) + 1, zuletzt: new Date().toISOString(), b: b, h: h, soll: soll, innen: global.innerHeight,
+      sichtbar: vv ? Math.round(vv.height) : null, schirm: global.screen ? screen.height : null, geheilt: false });
+    // iOS zum Neumessen anstoßen: Viewport-Angabe kurz ändern und zurücksetzen; hilft das, meldet „resize“ die richtige Höhe
+    var mv = document.querySelector('meta[name=viewport]');
+    if (mv) { var inhalt = mv.getAttribute('content'); mv.setAttribute('content', inhalt + ', maximum-scale=1'); setTimeout(function () { mv.setAttribute('content', inhalt); }, 60); }
+  }
+  WP.leiste = { pruefen: leistePruefen };
+  function leisteText() {
+    var d = merk('leiste-diag');
+    if (!d || !d.n) return 'noch nie';
+    var t = new Date(d.zuletzt);
+    return d.n + '-mal, zuletzt ' + t.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }) + ' ' + t.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) +
+      ' (' + d.h + ' statt ' + d.soll + ')';
+  }
+
   // ---------- Wettermodell ----------
   WP.setzeModell = function (id) {
     if (!WP.MODELLE.some(function (m) { return m.id === id; })) return;
@@ -2595,7 +2640,8 @@ html[data-aussehen] .wm-windy-popup .leaflet-popup-content-wrapper, html[data-au
     var speicher = WP.worker && WP.worker.adresse();
     WP.blattAuf('ueber', '<div class="zeile-liste"><div class="eintrag"><div>WetterPro Mannheim</div><span>Lauf 3, 23.10.2026</span></div>' +
       '<div class="eintrag"><div>Bildspeicher</div><span>' + (speicher ? esc(speicher.replace(/^https?:\/\//, '')) : 'noch nicht eingerichtet') + '</span></div>' +
-      '<div class="eintrag"><div>Auf den Startbildschirm</div><span>Teilen → Zum Home-Bildschirm</span></div></div>' +
+      '<div class="eintrag"><div>Auf den Startbildschirm</div><span>Teilen → Zum Home-Bildschirm</span></div>' +
+      '<div class="eintrag"><div>Leiste verrutscht</div><span>' + esc(leisteText()) + '</span></div></div>' +
       '<div class="hinweis">Wetter-App für Mannheim und die Rhein-Neckar-Region nach dem Vorbild der alten WeatherPro, im Apple-Stil: Wetter, Kurven, Karten, Webcams und Messstationen. ' +
       'Die Seite speichert nur Einstellungen auf diesem Gerät. Für Warnungen und Messwerte sehen Bright Sky und PEGELONLINE deine IP-Adresse, für Webcams, Luftdaten und Flugwetter nur der eigene Bildspeicher bei Cloudflare.</div>',
       { titel: 'Über', zurueck: o.zurueck });
@@ -2664,12 +2710,19 @@ html[data-aussehen] .wm-windy-popup .leaflet-popup-content-wrapper, html[data-au
     WP.zeige(r);
     messeKopf();
     window.addEventListener('resize', messeKopf);
+    // Untere Leiste: beim Start, bei jeder Größenänderung, nach der Rückkehr (sofort und kurz danach) und wenn die Tastatur zugeht
+    var leisteGleich = function () { leistePruefen(); setTimeout(leistePruefen, 400); };
+    leisteGleich();
+    window.addEventListener('resize', function () { leistePruefen(); });
+    window.addEventListener('pageshow', leisteGleich);
+    document.addEventListener('focusout', function () { setTimeout(leistePruefen, 300); });
     WP.laden();
     // Nach längerer Pause im Hintergrund frisch laden
     var weg = 0;
     document.addEventListener('visibilitychange', function () {
-      if (document.hidden) weg = Date.now();
-      else if (nachversuchOffen || (weg && Date.now() - weg > 10 * 60000)) WP.laden();   // nach einem Zeit-Abbruch gleich beim Zurückkehren
+      if (document.hidden) { weg = Date.now(); return; }
+      leisteGleich();
+      if (nachversuchOffen || (weg && Date.now() - weg > 10 * 60000)) WP.laden();   // nach einem Zeit-Abbruch gleich beim Zurückkehren
     });
   };
 })(window);
