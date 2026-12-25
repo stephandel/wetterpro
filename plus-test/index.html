@@ -762,6 +762,10 @@ svg { display:block; }
 .mg-svg .mg-linie { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
 .mg-svg .mg-linie2 { fill: none; stroke-width: 1.6; stroke-dasharray: 4 3; opacity: 0.8; }
 .mg-svg .mg-flaeche { opacity: 0.16; }
+/* Gemessene Werte (wahlfrei, cfg.messwerte): Linie mit Rand in der Farbe des Grunds; der Wert in der Fahne trägt denselben Farbpunkt */
+.mg-svg .mg-mess { fill: none; stroke: var(--mg-mess, #1fa98c); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.mg-svg .mg-mess-rand { fill: none; stroke: var(--mg-flaeche); stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; opacity: 0.75; }
+.mg-wert-mess::before { content: ""; align-self: center; width: 8px; height: 8px; border-radius: 50%; background: var(--mg-mess, #1fa98c); }
 /* Marken, Sonnenzeiten und Tagesinfo: 11 px, die Untergrenze (B7, 22.10.2026; vorher 10,5 px) */
 .mg-svg .mg-mark { fill: var(--mg-text); font-size: 11px; font-weight: 700; paint-order: stroke; stroke: var(--mg-flaeche); stroke-width: 3px; stroke-linejoin: round; }
 .mg-svg .mg-sonne { fill: var(--ochre, #e0a24f); font-weight: 700; font-size: 11px; }
@@ -2447,6 +2451,10 @@ body:has(#snapshot-hinweis:not([hidden])) .pane[data-pane="radsat"].wk {
     var TAGES_SYMBOL = !!cfg.tagesSymbol;
     var MOND = !!cfg.mond;
     var TIPPS = cfg.tipps || [];
+    // Wahlfrei (25.12.2026): gemessene Werte als eigene Linie in einer Zeile, in WetterPro Mannheim der Durchschnitt der Messstellen in
+    // der Temperaturzeile. cfg.messwerte = { zeile: 'temp', name: 'gemessen', werte: function(){ return [[Zeit in ms, Wert], …]; } },
+    // aufsteigend. werte() wird bei jedem Zeichnen gefragt; kommen neue, ruft die Seite zeichnen(). Farbe: CSS-Variable --mg-mess.
+    var MESSWERTE = cfg.messwerte && typeof cfg.messwerte.werte === 'function' ? cfg.messwerte : null, messPunkte = [];
     // Zeitraffer-Knopf in der Bildleiste statt des ▶ im Satellitenbild; Knöpfe mit „Jetzt“ in der Mitte
     var FILM_LEISTE = !!cfg.filmLeiste;
     // Einfarbige Symbole für die Knöpfe (statt Emojis), Farbe = Schriftfarbe des Knopfs
@@ -2812,9 +2820,28 @@ body:has(#snapshot-hinweis:not([hidden])) .pane[data-pane="radsat"].wk {
 
     // ---------- Zeichnen ----------
 
+    // Gemessene Werte als [Stelle auf der Zeitachse, Wert], nur im geladenen Zeitraum
+    function messLesen(){
+      messPunkte = [];
+      if (!MESSWERTE) return;
+      var liste = MESSWERTE.werte() || [], versatz = zeitVersatz(), ende = daten.zeit.length - 1;
+      liste.forEach(function(p){ var i = (p[0] + versatz - daten.t0.getTime()) / 3600000; if (i >= 0 && i <= ende && p[1] != null) messPunkte.push([i, p[1]]); });
+    }
+    // Messwert an einer Stelle, zwischen zwei Punkten bis zu einer halben Stunde Abstand geradlinig (wie die Linie), sonst null
+    function messBei(f){
+      for (var k = messPunkte.length - 1; k >= 0; k--) {
+        var a = messPunkte[k], b = messPunkte[k + 1];
+        if (a[0] > f) continue;
+        if (b && b[0] - a[0] <= 0.5) return a[1] + (b[1] - a[1]) * (f - a[0]) / (b[0] - a[0]);
+        return f - a[0] <= (b ? 0.02 : 0.35) ? a[1] : null;
+      }
+      return null;
+    }
+
     function skala(z){
       var vals = (daten[z.feld] || []).filter(function(v){ return v != null; });
       if (z.feld2 && daten[z.feld2]) vals = vals.concat(daten[z.feld2].filter(function(v){ return v != null; }));
+      if (MESSWERTE && z.id === MESSWERTE.zeile) vals = vals.concat(messPunkte.map(function(p){ return p[1]; }));
       var lo = z.min != null ? z.min : Math.min.apply(null, vals);
       var hi = z.max != null ? z.max : Math.max.apply(null, vals);
       if (!isFinite(lo) || !isFinite(hi)) { lo = 0; hi = 1; }
@@ -2852,6 +2879,7 @@ body:has(#snapshot-hinweis:not([hidden])) .pane[data-pane="radsat"].wk {
       var zeileH = gezeichnetFlachH || (schmal ? ZEILE_H_SCHMAL : ZEILE_H_BREIT);
 
       fahneRuhig(true);
+      messLesen();
       var ZEILEN = sichtbareZeilen();
       var n = daten.zeit.length;
       var padL = Math.ceil(W / 2), padR = Math.ceil(W / 2);
@@ -2990,6 +3018,12 @@ body:has(#snapshot-hinweis:not([hidden])) .pane[data-pane="radsat"].wk {
       } else {
         zeichneLinie(s, g, x, n, F, z.farbe, 'mg-linie', true);
         if (z.feld2 && daten[z.feld2]) zeichneLinie(s, g, x, n, daten[z.feld2], z.farbe, 'mg-linie2', false);
+      }
+
+      // Gemessene Werte: Linie mit Rand in der Farbe des Grunds, damit sie neben der Vorhersage lesbar bleibt; Lücken ab einer halben Stunde
+      if (MESSWERTE && z.id === MESSWERTE.zeile && messPunkte.length > 1) {
+        var mp = messPunkte.map(function(p, k){ return (k && p[0] - messPunkte[k - 1][0] <= 0.5 ? 'L' : 'M') + x(p[0]).toFixed(1) + ' ' + g.yv(p[1]).toFixed(1); }).join(' ');
+        s.push('<path class="mg-mess-rand" d="' + mp + '"/><path class="mg-mess" d="' + mp + '"/>');
       }
 
       // Wahrscheinlichkeit als dünne Linie über den Millimeter-Balken
@@ -3250,6 +3284,7 @@ body:has(#snapshot-hinweis:not([hidden])) .pane[data-pane="radsat"].wk {
         sicht.forEach(function(z){
           var w;
           if (z.id === 'temp') { w = wertBei(z, f); if (w.v2 != null) zellen.push(zelleHtml('gefühlt', { wert: Math.round(w.v2), einheit: '°' }, z.farbe)); }
+          if (MESSWERTE && z.id === MESSWERTE.zeile) { w = messBei(f); if (w != null) zellen.push(zelleHtml(MESSWERTE.name || 'gemessen', { wert: dez(Math.round(w * 10) / 10, 1), einheit: '°' }, 'var(--mg-mess)').replace('class="mg-wert"', 'class="mg-wert mg-wert-mess"')); }
           if (z.id === 'wind') {
             w = wertBei(z, f);
             var r = daten.windrichtung && daten.windrichtung[iR] != null ? HIMMEL[Math.round(daten.windrichtung[iR] / 45) % 8] : '';
