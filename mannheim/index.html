@@ -3449,13 +3449,14 @@ html[data-aussehen] .wm-windy-popup .leaflet-popup-content-wrapper, html[data-au
   function blatt() {
     if (!d) return;
     var j = jetzt(), a = function (href, text) { return '<a href="' + href + '" target="_blank" rel="noopener">' + text + '</a>'; };
+    var lubw = d.stellen.some(function (s) { return s.art === 'lubw'; });   // Hinweis und Quelle der LUBW nur, wenn eine ihrer Stationen mitzählt
     WP.blattAuf('messnetz', '<div class="zeile-liste mn-werte"><div class="eintrag"><div><b class="mn-gross">' + (j ? zahl(j.temp) + ' °C' : '–') + '</b><small>' +
         (j ? 'Durchschnitt aus ' + anzahl(j) + ', ' + WP.uhrMannheim(j.t) + ' Uhr' : 'Gerade keine frischen Messwerte') + '</small></div></div>' +
         tagHtml('Heute', Date.now(), 3) + tagHtml('Gestern', Date.now() - 86400000, 130) + '</div>' +
       '<div class="band">Sensoren</div><div class="zeile-liste mn-werte">' + d.stellen.map(stelleHtml).join('') + '</div>' +
-      '<div class="hinweis">Die Werte werden alle 10 Minuten abgefragt und aufgehoben. Mannheim-Nord meldet nur ganze Grade und nur einmal je Stunde; dazwischen wird ihr letzter Wert mit der Änderung der anderen Sensoren weitergerechnet.<br><br>' +
-        'Quellen: ' + a('https://opendata.smartmannheim.de/dataset/klimadaten-echtzeit-api', 'Stadt Mannheim, Klimamessnetz') + ' (' + a('https://www.govdata.de/dl-de/by-2-0', 'Datenlizenz Deutschland – Namensnennung 2.0') + '), ' +
-        a('https://www.lubw.baden-wuerttemberg.de/luft/messwerte-meteorologie', 'LUBW Landesanstalt für Umwelt Baden-Württemberg') + '. Der Durchschnitt ist eine eigene Berechnung.</div>',
+      '<div class="hinweis">Die Werte werden alle 10 Minuten abgefragt und aufgehoben.' + (lubw ? ' Mannheim-Nord meldet nur ganze Grade und nur einmal je Stunde; dazwischen wird ihr letzter Wert mit der Änderung der anderen Sensoren weitergerechnet.' : '') + '<br><br>' +
+        'Quellen: ' + a('https://opendata.smartmannheim.de/dataset/klimadaten-echtzeit-api', 'Stadt Mannheim, Klimamessnetz') + ' (' + a('https://www.govdata.de/dl-de/by-2-0', 'Datenlizenz Deutschland – Namensnennung 2.0') + ')' +
+        (lubw ? ', ' + a('https://www.lubw.baden-wuerttemberg.de/luft/messwerte-meteorologie', 'LUBW Landesanstalt für Umwelt Baden-Württemberg') : '') + '. Der Durchschnitt ist eine eigene Berechnung.</div>',
       { titel: 'Gemessen', untertitel: d.name });
   }
 
