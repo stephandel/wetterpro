@@ -1192,6 +1192,7 @@ button.wx-mess:active { opacity:.6; }
 .wk .wk-titel b { display: inline; font-size: var(--fs-caption); margin-right: var(--s1); }
 .wk .wk-legende { top: calc(var(--wk-oben-frei) + 30px); left: var(--s3); padding: 3px var(--s3); border-radius: var(--r-chip); font-size: var(--fs-caption); }
 .wk .wk-legende i { border-color: var(--trenner); border-radius: 2px; }
+@media (max-width: 374px) { .wk .wk-legende.is-kurz i { width: 48px; } }   /* „im Bild … bis …“ passt sonst nicht neben die Zoom-Knöpfe */
 .wk .wk-lade { top: var(--wk-oben-frei); right: auto; left: 50%; transform: translateX(-50%); border-radius: var(--r-chip); padding: 3px var(--s3); font-size: var(--fs-caption); color: var(--label-2); }
 /* Quellenangabe klein in der rechten unteren Ecke statt als breiter Kasten über der Karte (Vorschlag 7, Durchsicht 09.12.2026);
    sie bleibt vollständig sichtbar (Pflicht für die Kartenkacheln), nur schmaler und 11 px */
@@ -2001,6 +2002,9 @@ html[data-aussehen] .wm-windy-popup .leaflet-popup-content-wrapper, html[data-au
   // Fehlt ein Wert (manche Modelle liefern z. B. keine Regenwahrscheinlichkeit), bleibt er null und erscheint als „–“, nicht als 0
   function sekInMinuten(sek) { return sek == null ? null : Math.round(sek / 60); }
   function sekInStunden(sek) { return sek == null ? null : sek / 3600; }
+  // Regen bei „Aktuell“: Die Quelle nennt die Summe der letzten 15 Minuten, bei manchen Modellen der letzten Stunde; `interval` ist die
+  // Dauer in Sekunden (Open-Meteo-Doku, „Preceding 15 minutes sum“). Angezeigt wird mm/h, also auf eine Stunde hochgerechnet.
+  function jeStunde(mm, sekunden) { return mm == null ? null : mm * 3600 / (sekunden > 0 ? sekunden : 900); }
   // Stunden zwischen Sonnenauf- und -untergang (für den Sonnenanteil des Tages); ohne Angabe null
   function tagLaenge(auf, unter) { var h = (Date.parse(unter) - Date.parse(auf)) / 3600000; return h > 0 ? h : null; }
 
@@ -2041,7 +2045,7 @@ html[data-aussehen] .wm-windy-popup .leaflet-popup-content-wrapper, html[data-au
       aktuell: {
         zeit: c.time, temp: c.temperature_2m, gef: c.apparent_temperature, taupunkt: c.dew_point_2m,
         feuchte: c.relative_humidity_2m, druck: c.pressure_msl, wind: c.wind_speed_10m, boe: c.wind_gusts_10m,
-        dir: c.wind_direction_10m, code: c.weather_code, istTag: c.is_day === 1, regen: c.precipitation != null ? c.precipitation : null
+        dir: c.wind_direction_10m, code: c.weather_code, istTag: c.is_day === 1, regen: jeStunde(c.precipitation, c.interval)
       },
       stunden: stunden, tage: tage, jetztIdx: jetztIdx
     };
@@ -2445,7 +2449,7 @@ html[data-aussehen] .wm-windy-popup .leaflet-popup-content-wrapper, html[data-au
   function ortZeile(o) {
     var d = (WP.zustand.daten && WP.zustand.daten.ort.id === o.id) ? WP.zustand.daten : null;
     var links = d ? '<div class="t">' + Math.round(d.aktuell.temp) + '°C<span>' + WP.zeitTeile(d.aktuell.zeit).hm + '</span></div>' : '<div class="t"></div>';
-    var sym = d ? WP.symbol(WP.wetter.art(d.aktuell.code, d.aktuell.istTag)) : '<div></div>';
+    var sym = d ? WP.aktuellSymbol(d) : '<div></div>';
     return '<div class="ort-eintrag' + (WP.istFavorit(o) ? ' is-on' : '') + '" data-ort="' + esc(o.id) + '">' + links + sym +
       '<div class="n">' + esc(o.name) + '<span>' + esc(o.region || '') + '</span></div>' +
       '<button type="button" data-stern aria-label="Favorit">' + WP.icons.stern + '</button></div>';
@@ -3484,6 +3488,25 @@ html[data-aussehen] .wm-windy-popup .leaflet-popup-content-wrapper, html[data-au
     var g = proStunde ? [2.5, 10] : [2, 10];
     return mm < g[0] ? 1 : mm < g[1] ? 2 : 3;
   }
+  // Eine Stunde mit Regencode, aber 0,0 mm: keine Tropfen, sondern der Himmel nach Bewölkung in % (Grenzen wie bei der Quelle: ab 50 wolkig,
+  // ab 80 bedeckt; ohne Angabe bedeckt). Schnee, Gewitter und Regen ohne Mengenangabe bleiben. Für Stunden ohne Nachbarstunden: Karte, „Aktuell“.
+  function trockenOhneTropfen(code, mm, wolken) {
+    if (!trocken(mm) || ['regen', 'schauer'].indexOf(WP.wetter.art(code, true)) < 0) return code;
+    return wolken == null || isNaN(wolken) || wolken >= 80 ? 3 : wolken >= 50 ? 2 : 1;
+  }
+  // Symbol einer Stunde nach Regenmenge (auch für js/karten.js)
+  WP.stundenSymbol = function (code, istTag, mm, wolken) { return sym(trockenOhneTropfen(code, mm, wolken), istTag, mm, true); };
+  // „Aktuell“: die Bewölkung kommt aus der Stunde der Messung
+  function aktuellWolken(d) {
+    var st = d.stunden.filter(function (s) { return s.zeit.slice(0, 13) === String(d.aktuell.zeit).slice(0, 13); })[0];
+    return st ? st.wolken : null;
+  }
+  WP.aktuellSymbol = function (d) { var a = d.aktuell; return WP.stundenSymbol(a.code, a.istTag, a.regen, aktuellWolken(d)); };   // auch in der Ortsliste (js/app.js)
+  // Text passend zum Symbol; gefrierender Regen bleibt auch bei 0,0 mm/h als Hinweis auf Glätte stehen
+  function aktuellText(d) {
+    var a = d.aktuell;
+    return WP.wetter.text([56, 57, 66, 67].indexOf(a.code) >= 0 ? a.code : trockenOhneTropfen(a.code, a.regen, aktuellWolken(d)), a.istTag);
+  }
   function tropfen() { return WP.icons.tropfenKlein; }
   function sonneK() { return WP.icons.sonneKlein; }
 
@@ -3504,12 +3527,12 @@ html[data-aussehen] .wm-windy-popup .leaflet-popup-content-wrapper, html[data-au
     return '<div class="wx-aktuell">' +
       '<div class="wx-akt-l">' +
         '<div class="wx-lab"><span>' + (alt ? 'Stand' : 'Aktuell') + '</span>' + (t ? (alt ? t.dt + ' ' : '') + t.hm : '') + '</div>' +
-        sym(a.code, a.istTag) +
+        WP.aktuellSymbol(d) +
         '<div class="wx-temp">' + rund(a.temp) + '°C</div>' +
         '<div class="wx-rg">' + tropfen() + '<span>' + WP.dez(a.regen) + ' <small>mm/h</small></span></div>' +
       '</div>' +
       '<div class="wx-akt-r">' +
-        '<div class="wx-lage">' + esc(WP.wetter.text(a.code, a.istTag)) + '</div>' +
+        '<div class="wx-lage">' + esc(aktuellText(d)) + '</div>' +
         '<div class="wx-row"><span>Gefühlt</span><span>' + rund(a.gef) + '°C</span></div>' +
         '<div class="wx-row"><span>Taupunkt</span><span>' + rund(a.taupunkt) + '°C</span></div>' +
         '<div class="wx-row"><span>Rel. Feuchte</span><span>' + rund(a.feuchte) + '%</span></div>' +
@@ -3788,6 +3811,9 @@ html[data-aussehen] .wm-windy-popup .leaflet-popup-content-wrapper, html[data-au
       (mitLuft(d) && l && l.aqi != null ? ', Luftqualität ' + WP.luftStufe(l.aqi).name : '') +
       (mitMond() ? ', Mond ' + m.prozent + ' Prozent beleuchtet' : '') + ', ' + windText(t.wind, t.dir) + '. Details öffnen.';
   }
+  // Regenmenge in der schmalen Spalte: ab 10 mm ganze Zahl, sonst wird das Tropfen-Zeichen gequetscht. Maß ist die gerundete Zahl, damit
+  // nie „10,0“ dasteht (9,95 → „10“). Genau bleiben das Tagesdetail (je Abschnitt) und der Vorlesetext.
+  function tagMenge(mm) { return mm != null && Math.round(mm * 10) >= 100 ? String(Math.round(mm)) : WP.dez(mm); }
   function tagZeile(t, i, d) {
     return '<div class="wx-tag' + (t.istHeute ? ' wx-heute' : '') + '" data-tag="' + i + '" role="button" tabindex="0" aria-label="' + esc(tagText(t, d)) + '">' +
       '<div class="wx-d">' + (t.istHeute ? 'Heute' : esc(t.wt)) + '<span>' + esc(t.dt) + '</span></div>' +
@@ -3796,7 +3822,7 @@ html[data-aussehen] .wm-windy-popup .leaflet-popup-content-wrapper, html[data-au
       '<div class="wx-zus">' +
         '<div>' + sonneK() + '<b>' + WP.dez(t.sonneH) + 'h</b></div>' +
         '<div>' + tropfen() + rund(t.pct) + '%</div>' +
-        '<div>' + tropfen() + WP.dez(t.regen) + 'mm</div>' +
+        '<div>' + tropfen() + tagMenge(t.regen) + 'mm</div>' +
       '</div>' +
       (!mitLuft(d) ? '' : function () { var l = d.luft && d.luft.tage[t.datum]; var aqi = l ? l.aqi : null; var st = WP.luftStufe(aqi);
         var calima = l && l.dust != null && l.dust >= 100;
@@ -6722,6 +6748,7 @@ html[data-aussehen] .wm-windy-popup .leaflet-popup-content-wrapper, html[data-au
 
    var k = WetterKarte.einbauen({ ziel, modus, ort, orte, offset, symbol(code, istTag, werte), offline, snapshot, merk(k, v), beiZeit(text),
                                   vollbildKnopf, vollbildStart, vollbildTitel, beiVollbildZu(), zurueckGeste, wechsel: [{ id, name }], aktiv, beiWechsel(id) });
+   Optional `tempSkalaKurz: true` (nur WetterPro Mannheim): Temperaturskala zeigt nur den vorkommenden Bereich und „im Bild … bis …“.
    k.zeigeOrt(ort, orte); k.sichtbar(); k.verlassen(); k.vollbild(an); k.abbauen();
    Vollbild (A32, 21.10.2026): ⤢ unten in der Ebenenleiste legt die Karte als Blatt über den ganzen Bildschirm, „Fertig“, Esc und
    Zurück schließen. `wechsel` zeigt im Blatt-Kopf Umschalter (z. B. „Radar & Satellit | Karten“), die Wahl meldet beiWechsel(id).
@@ -6973,7 +7000,7 @@ html[data-aussehen] .wm-windy-popup .leaflet-popup-content-wrapper, html[data-au
         '<button type="button" class="wk-vb-fertig">Fertig</button></div>' +
       '<div class="wk-oben">' +
         '<div class="wk-karte"><div class="wk-leaflet"></div>' +
-          '<div class="wk-legende" hidden><span class="wk-leg-a"></span><i></i><span class="wk-leg-b"></span></div>' +
+          '<div class="wk-legende" hidden><span class="wk-leg-a"></span><i></i><span class="wk-leg-b"></span>' + (cfg.tempSkalaKurz ? '<span class="wk-leg-bild" hidden></span>' : '') + '</div>' +
           '<div class="wk-titel"></div>' +
           '<div class="wk-lade" hidden>lädt …</div>' +
           '<div class="wk-hinweis" hidden></div>' +
@@ -6993,7 +7020,7 @@ html[data-aussehen] .wm-windy-popup .leaflet-popup-content-wrapper, html[data-au
         '<div class="wk-spur"><input type="range" class="wk-range" min="0" max="0" step="1" value="0" aria-label="Zeitpunkt"><div class="wk-ticks"></div><div class="wk-tage"></div></div>' +
         '<button type="button" class="wk-tk" data-film="ende" aria-label="Ende">' + ICONS.ende + '</button>' +
       '</div></div>';
-    el.karte = wurzel.querySelector('.wk-leaflet'); el.legende = wurzel.querySelector('.wk-legende'); el.legA = wurzel.querySelector('.wk-leg-a'); el.legB = wurzel.querySelector('.wk-leg-b');
+    el.karte = wurzel.querySelector('.wk-leaflet'); el.legende = wurzel.querySelector('.wk-legende'); el.legA = wurzel.querySelector('.wk-leg-a'); el.legB = wurzel.querySelector('.wk-leg-b'); el.legBild = wurzel.querySelector('.wk-leg-bild');
     el.titel = wurzel.querySelector('.wk-titel'); el.lade = wurzel.querySelector('.wk-lade'); el.hinweis = wurzel.querySelector('.wk-hinweis'); el.quelle = wurzel.querySelector('.wk-quelle');
     el.range = wurzel.querySelector('.wk-range'); el.ticks = wurzel.querySelector('.wk-ticks'); el.tage = wurzel.querySelector('.wk-tage'); el.play = wurzel.querySelector('.wk-play');
     el.quelle.textContent = KACHEL_QUELLE + (MODUS === 'karten' ? ' · Open-Meteo' : ' · Open-Meteo · RainViewer · EUMETSAT');
@@ -7237,8 +7264,39 @@ html[data-aussehen] .wm-windy-popup .leaflet-popup-content-wrapper, html[data-au
       else { flaeche.setUrl(url); flaeche.setBounds(L.latLngBounds(bounds)); flaeche.setOpacity(deck); }
       legende(e);
     }
+    // Tiefste und höchste Temperatur im sichtbaren Ausschnitt für die Stunden von t0 bis t1, oder null ohne Werte. Zwischen vier
+    // Gitterpunkten liegen die Extreme immer an den Ecken, darum genügen je Gitterzelle die Ecken ihres sichtbaren Teils.
+    function tempBereich(t0, t1) {
+      var g = gitter, b = map.getBounds(), lo = Infinity, hi = -Infinity, rand = 1e-6;   // knapp innerhalb der Zelle, sonst zählt die Nachbarzelle
+      for (var j = 0; j < g.ny - 1; j++) for (var i = 0; i < g.nx - 1; i++) {
+        var s = Math.max(b.getSouth(), g.lats[j] + rand), n = Math.min(b.getNorth(), g.lats[j + 1] - rand), w = Math.max(b.getWest(), g.lons[i] + rand), o = Math.min(b.getEast(), g.lons[i + 1] - rand);
+        if (s > n || w > o) continue;
+        for (var t = t0; t <= t1; t++) [[s, w], [s, o], [n, w], [n, o]].forEach(function (p) { var v = wertBi(g, 'temp', p[0], p[1], t); if (!isNaN(v)) { lo = Math.min(lo, v); hi = Math.max(hi, v); } });
+      }
+      return isFinite(lo) ? [Math.round(lo * 100) / 100, Math.round(hi * 100) / 100] : null;
+    }
+    // Kurze Temperaturskala (cfg.tempSkalaKurz, WetterPro Mannheim): nur der Bereich, der im Ausschnitt über ALLE Stunden vorkommt, auf
+    // 5° gerundet. So springt sie beim Abspielen nicht. Die Farbe je Grad bleibt; „im Bild“ nennt die Werte der gezeigten Stunde.
+    var kurzFuer = null, kurz = null;   // gemerkt je Gitter und Ausschnitt, damit nicht jedes Filmbild neu rechnet
+    function grad(v) { return String(Math.round(v) || 0).replace('-', '−') + '°'; }
+    function tempLegende() {
+      var schl = map.getBounds().toBBoxString();
+      if (!kurzFuer || kurzFuer.gitter !== gitter || kurzFuer.schl !== schl) { kurzFuer = { gitter: gitter, schl: schl }; kurz = tempBereich(0, gitter.nt - 1); }
+      var skala = TEMP_SKALA, t = gitterIndex(), jetzt = kurz && tempBereich(t, t);
+      if (kurz) {
+        var lo = Math.floor(kurz[0] / 5) * 5, hi = Math.ceil(kurz[1] / 5) * 5;
+        if (lo === hi) { lo -= 5; hi += 5; }   // überall genau derselbe Wert
+        skala = [[lo, farbe(TEMP_SKALA, lo)]].concat(TEMP_SKALA.filter(function (s) { return s[0] > lo && s[0] < hi; }), [[hi, farbe(TEMP_SKALA, hi)]]);
+      }
+      el.legA.textContent = grad(skala[0][0]); el.legB.textContent = grad(skala[skala.length - 1][0]);
+      el.legende.querySelector('i').style.background = verlauf(skala);
+      var a = jetzt && grad(jetzt[0]), b = jetzt && grad(jetzt[1]);
+      el.legBild.hidden = !jetzt; el.legBild.textContent = !jetzt ? '' : 'im Bild ' + (a === b ? a : a.slice(0, -1) + ' bis ' + b);
+    }
     function legende(e) {
-      if (e === 'temp') { el.legende.hidden = false; el.legA.textContent = '−30°'; el.legB.textContent = '42°'; el.legende.querySelector('i').style.background = verlauf(TEMP_SKALA); }
+      if (el.legBild) { el.legBild.hidden = true; el.legende.classList.toggle('is-kurz', e === 'temp'); }
+      if (e === 'temp' && cfg.tempSkalaKurz) { el.legende.hidden = false; tempLegende(); }
+      else if (e === 'temp') { el.legende.hidden = false; el.legA.textContent = '−30°'; el.legB.textContent = '42°'; el.legende.querySelector('i').style.background = verlauf(TEMP_SKALA); }
       else if (e === 'regen') { el.legende.hidden = false; el.legA.textContent = '0,1'; el.legB.textContent = '30 mm/h'; el.legende.querySelector('i').style.background = verlauf(REGEN_SKALA); }
       else if (e === 'wind') { el.legende.hidden = false; el.legA.textContent = '0'; el.legB.textContent = '110 km/h'; el.legende.querySelector('i').style.background = verlauf(WIND_SKALA); }
       else el.legende.hidden = true;
@@ -8784,7 +8842,7 @@ html[data-aussehen] .wm-windy-popup .leaflet-popup-content-wrapper, html[data-au
 
 /* ---- js/karten.js ---- */
 /* WetterPro Mannheim – Reiter „Karten“: ein Reiter für Wetterkarte und Radar/Satellit (höchstens fünf Reiter).
-   Der Kartenbaustein ../gemeinsam/wpkarte.js bleibt unverändert und kennt die Modi „karten“ und „radsat“. Hier stehen die Ebenen
+   Der Kartenbaustein ../gemeinsam/wpkarte.js gehört allen WetterPro-Apps (Besonderes nur als Schalter, z. B. `tempSkalaKurz`) und kennt die Modi „karten“ und „radsat“. Hier stehen die Ebenen
    beider Modi in einer Chip-Leiste: Tippen auf eine Ebene des anderen Modus baut die Karte in diesem Modus neu (Ebene vorgemerkt).
    Dazu die Grundkarte „Luftbild“ (Esri, per Chip umschaltbar, Relief bleibt darunter) und die Ebene „Webcams“ als Aufsatz: Marker mit Miniaturbild vom Bildspeicher, Zeitband „vor 6 Min.“ und Ampelpunkt
    (Vorbild alte WeatherPro); Tippen öffnet das Webcam-Detail. Nur-Link-Kameras als einfacher Pin, Tippen zeigt den Link.
@@ -8822,9 +8880,9 @@ html[data-aussehen] .wm-windy-popup .leaflet-popup-content-wrapper, html[data-au
     pane.innerHTML = '';
     karte = WetterKarte.einbauen({
       ziel: pane, modus: modus, ort: daten.ort, orte: WP.zustand.orte, offset: daten.offset,
-      symbol: function (code, istTag) { return WP.symbol(WP.wetter.art(code, istTag)); },
+      symbol: function (code, istTag, w) { return WP.stundenSymbol(code, istTag, w.regen, w.wolken); },   // Menge und Bewölkung derselben Stunde vom Baustein (NaN = fehlt)
       offline: WP.OFFLINE, snapshot: WP.SNAP, merk: WP.merk, beiZeit: zeit,
-      maxZoom: 17, wechsel: WECHSEL, aktiv: modus, beiWechsel: function (id) { umschalten(id, true); }, vollbildStart: !!vollbild
+      tempSkalaKurz: true, maxZoom: 17, wechsel: WECHSEL, aktiv: modus, beiWechsel: function (id) { umschalten(id, true); }, vollbildStart: !!vollbild
     });
     if (karte) { appleChips(pane); luftbild(); webcamEbene(); }
   }
