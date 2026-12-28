@@ -1555,6 +1555,10 @@ button.li-band:active { opacity: .6; transform: scale(.98); }
 .wx-aktuell.mit-bild { --wx-schleier: rgba(255,255,255,.55); background-image: linear-gradient(var(--wx-schleier), var(--wx-schleier)), var(--wx-bild);
   background-size: cover; background-position: center 12%; border-radius: var(--r-kachel); overflow: hidden; }   /* 12 %: Ausschnitt wie im Entwurf, ohne Schriftzeile oben und Geländer/Logo unten */
 .wx-aktuell.mit-bild > * { background: transparent; }
+/* Bild von damals (28.12.2026): wischt man im Verlauf zurück, steht links unter „Aktuell“, von wann das Bild ist – die Zahlen bleiben die von jetzt */
+.wx-aktuell.mit-bild[data-bildzeit] { position: relative; }
+.wx-aktuell.mit-bild[data-bildzeit]::after { content: 'Bild ' attr(data-bildzeit); position: absolute; top: 31px; left: 12px; padding: 1px 8px; border-radius: 999px;
+  font-size: 12px; line-height: 16px; font-weight: 600; color: #fff; background: rgba(0,0,0,.55); pointer-events: none; }
 :root[data-theme="dark"] .wx-aktuell.mit-bild { --wx-schleier: rgba(10,22,45,.45); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .wx-aktuell.mit-bild { --wx-schleier: rgba(10,22,45,.45); } }
 .vl-bild { position: relative; }
@@ -3560,7 +3564,7 @@ html[data-aussehen] .wm-windy-popup .leaflet-popup-content-wrapper, html[data-au
   // Wischen verschiebt die Zeit unter der festen Mittellinie (unten steht dann die Uhrzeit, oben der Wert an dieser Stelle);
   // 3 Sekunden nach dem Loslassen fährt das Bild zurück auf „Jetzt“. Antippen zeigt unten rechts die Lupe: − mehr, + weniger Stunden.
   // Gezeichnet wird in Bildschirm-Pixeln (Schrift bleibt 11 px), neu bei jeder Bewegung und wenn sich die Breite ändert.
-  var VL_SPANNEN = [12, 24, 48, 96], VL_SCHNEE = { 71: 1, 73: 1, 75: 1, 77: 1, 85: 1, 86: 1 }, VL_ZURUECK_MS = 3000, VL_LUPE_MS = 5000, VL_RAND_O = 0.11, VL_RAND_U = 0.15;   // oben 11 % (seit 18.12.2026, vorher 8 %): Platz für die Hoch-Marke über dem Punkt
+  var VL_SPANNEN = [12, 24, 48, 96], VL_SCHNEE = { 71: 1, 73: 1, 75: 1, 77: 1, 85: 1, 86: 1 }, VL_ZURUECK_MS = 6000, VL_LUPE_MS = 5000, VL_RAND_O = 0.11, VL_RAND_U = 0.15;   // oben 11 % (seit 18.12.2026, vorher 8 %): Platz für die Hoch-Marke über dem Punkt
   function vlSpanne() { var v = +WP.merk('verlauf-spanne'); return VL_SPANNEN.indexOf(v) >= 0 ? v : 24; }
   // versatz: Stunden, um die die Mitte gegenüber „Jetzt“ verschoben ist. Liefert { svg, legende, versatz (begrenzt), pxh } oder null.
   function verlaufBild(d, B, versatz, spanne) {
@@ -3699,6 +3703,7 @@ html[data-aussehen] .wm-windy-popup .leaflet-popup-content-wrapper, html[data-au
       svg: '<svg viewBox="0 0 ' + B + ' ' + H + '" width="' + B + '" height="' + H + '" role="img" aria-label="' + esc(text) + '" data-mitte="' + esc(iso) + '" data-spanne="' + spanne + '" data-bei-jetzt="' + (beiJetzt ? 1 : 0) + '">' + s + '</svg>',
       legende: '<span><i class="vl-l-temp"></i>Temperatur</span>' + (gem.length > 1 ? '<span><i class="vl-l-gem"></i>Gemessen' + (gemWert != null ? ' <b>' + WP.messnetz.zahl(gemWert) + '°</b>' : '') + '</span>' : '') + (da('vl-sonne') ? '<span><i class="vl-l-sonne"></i>Sonne</span>' : '') +
         (da('vl-regen') ? '<span><i class="vl-l-regen"></i>Regen</span>' : '') + (da('vl-schnee') ? '<span><i class="vl-l-schnee"></i>Schnee</span>' : ''),
+      damals: hatJetzt && !beiJetzt && m < jetztPos ? Math.round((m - jetztPos) * 60) : 0,   // Mitte liegt vor „jetzt“: Abstand in Minuten (negativ), sonst 0
       versatz: m - grund, pxh: pxh
     };
   }
@@ -3716,7 +3721,7 @@ html[data-aussehen] .wm-windy-popup .leaflet-popup-content-wrapper, html[data-au
     schliessen();
     return out;
   }
-  var vlAbbau = null, vlNeu = null;
+  var vlAbbau = null, vlNeu = null, vlDamals = 0;   // vlDamals: zuletzt gemeldeter Abstand der Mitte zu „jetzt“ in Minuten (negativ), 0 = jetzt oder Zukunft
   WP.bei('messnetz', function () { if (vlNeu) vlNeu(); });   // neue Messwerte: dieselbe Stelle noch einmal zeichnen
   function verlaufEinbauen(el, d) {
     if (vlAbbau) { vlAbbau(); vlAbbau = vlNeu = null; }
@@ -3730,7 +3735,9 @@ html[data-aussehen] .wm-windy-popup .leaflet-popup-content-wrapper, html[data-au
       var b = Math.round(el.clientWidth); if (b < 200) { offen = true; return; }   // Reiter verborgen: beim Wiederzeigen nachholen
       breite = b; offen = false;
       var r = verlaufBild(d, b, versatz, spanne);
-      el.hidden = !r; if (!r) return;
+      el.hidden = !r;
+      if ((r ? r.damals : 0) !== vlDamals) { vlDamals = r ? r.damals : 0; WP.melde('verlauf-zeit', vlDamals); }   // die Kamerabilder der Startseite gehen mit (js/lieblingskamera.js)
+      if (!r) return;
       versatz = r.versatz; pxh = r.pxh; flaeche.innerHTML = r.svg;
       if (r.legende !== legAlt) { legende.innerHTML = legAlt = r.legende; }
       lupe.querySelector('.vl-plus').disabled = spanne === VL_SPANNEN[0];
@@ -7627,6 +7634,7 @@ html[data-aussehen] .wm-windy-popup .leaflet-popup-content-wrapper, html[data-au
       return { text: WP.alterText(s.ms), ampel: s.ergebnis === 'unverändert' ? (WP.ampel(s.ms, k.takt) === 'gruen' ? 'gelb' : WP.ampel(s.ms, k.takt)) : WP.ampel(s.ms, k.takt) };
     },
     // Aus der Karte geöffnet: erst die Liste holen, damit das Wischen zur nächsten Kamera die Galerie-Reihenfolge kennt
+    archiv: function (k) { return archivHolen(k); },   // Bilder einer Kamera, aufsteigend: [{ t: Ortszeit, ms, url }] (5 Minuten gemerkt)
     oeffnen: function (k) { (letzte ? Promise.resolve() : WP.webcams.laden().then(function (d) { if (!letzte) letzte = d; })).catch(function () { }).then(function () { detail(k); }); }
   };
   WP.bei('privat', function () { stand = { zeit: 0, v: null }; letzte = null; windy = { v: null, bis: 0 }; windyOben = []; if (WP.zustand.reiter === 'webcams') zeichnen(); });   // letzte leeren: sonst wischt man von der Karte aus noch zu privaten Kameras
@@ -8214,6 +8222,82 @@ html[data-aussehen] .wm-windy-popup .leaflet-popup-content-wrapper, html[data-au
   function speicher() { return !!(WP.worker && WP.worker.adresse()); }
   function finde(d, id) { return d.kameras.filter(function (k) { return k.id === id; })[0] || null; }
 
+  // ---------- Bilder von damals (Stephans Wunsch vom 28.12.2026) ----------
+  // Wischt man im Verlauf (js/wetter.js) zurück, zeigen das Band und das Bild hinter „Aktuell“ das gespeicherte Bild zu dieser Zeit,
+  // wie das große Meteogramm im Reiter Kurven. In der Zukunft und zurück auf „Jetzt“ steht wieder das Live-Bild. Gibt es zu der Zeit
+  // kein Bild (Kamera ohne Archiv, Lücke, Bild lädt nicht), bleibt das Live-Bild stehen und die Zeile sagt es.
+  // Der Verlauf meldet den Abstand zu jetzt in Minuten (nicht seine Uhrzeit): die Kameras stehen in Mannheim, der Ort des Verlaufs
+  // kann in einer anderen Zeitzone liegen. Die Zeile wechselt erst, wenn das neue Bild wirklich zu sehen ist – nie „Live“ über einem alten Bild.
+  var damals = 0, NAH_MS = 40 * 60000, TAKT_MS = 150, PAUSE_MS = 60000;   // damals: Minuten vor jetzt als negative Zahl, 0 = live
+  var ortMs = function (t) { var m = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(t || ''); return m ? Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5]) : NaN; };
+  // Zeiten des Bildspeichers sind Mannheimer Ortszeit; gerechnet wird mit der Ortszeit als UTC-Zahl (wie in js/webcams.js)
+  var jetztOrt = function () { return new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Berlin' }).replace(' ', 'T'); };
+  var zielMs = function (min) { return ortMs(jetztOrt()) + min * 60000; };
+  var uhrText = function (t) { return (String(t).slice(0, 10) === jetztOrt().slice(0, 10) ? '' : String(t).slice(8, 10) + '.' + String(t).slice(5, 7) + '. ') + String(t).slice(11, 16) + ' Uhr'; };
+  var keinsText = function (min) { return 'kein Bild von ' + uhrText(new Date(zielMs(min)).toISOString()); };
+  var gestoert = {};   // Kennung → Zeit: Archiv nicht erreichbar, eine Minute lang nicht wieder fragen (sonst fragt jedes Wischen neu)
+  // Bild einer Kamera zur Zeit „min Minuten vor jetzt“: Promise → { t, url } oder null (kein Bild in der Nähe, kein Archiv, Archiv nicht erreichbar)
+  function bildVon(k, min) {
+    if (!k.archiv || (gestoert[k.id] != null && Date.now() - gestoert[k.id] < PAUSE_MS)) return Promise.resolve(null);
+    return WP.webcams.archiv(k).then(function (shots) {
+      var ziel = zielMs(min), best = null;
+      delete gestoert[k.id];
+      shots.forEach(function (s) { if (!best || Math.abs(s.ms - ziel) < Math.abs(best.ms - ziel)) best = s; });
+      return best && Math.abs(best.ms - ziel) <= NAH_MS ? best : null;
+    }, function () { gestoert[k.id] = Date.now(); return null; });
+  }
+  function zeile(b, text, ampel) { b.querySelector('.wc-alter').textContent = text; b.querySelector('.ampel').className = 'ampel ' + ampel; }
+  function zeileLive(b, k) {
+    var a = kennt && WP.webcams.alter(k, kennt.status), img = b.querySelector('img');
+    zeile(b, a ? a.text : 'Live', a ? a.ampel : (img && img.complete && img.naturalWidth ? 'gruen' : 'grau'));
+  }
+  function ohneBild(b) { var img = b.querySelector('img'), r = b.querySelector('.li-rahmen'); if (img) img.remove(); r.classList.remove('is-laden'); r.classList.add('ohne-bild'); }
+  // Bild im Band umstellen. fertig(ok) läuft, sobald es zu sehen ist (ok) oder nicht lädt bzw. kein Bild mehr im Band steht (!ok);
+  // bis dahin bleiben Bild und Zeile, wie sie sind. Die Lauscher in fuellen() rufen b.wpNach auf.
+  function stellen(b, url, fertig) {
+    var img = b.querySelector('img');
+    b.wpNach = null;
+    if (!img) { fertig(false); return; }
+    if (img.getAttribute('src') === url && img.complete) { fertig(img.naturalWidth > 0); return; }
+    b.wpNach = fertig;
+    if (img.getAttribute('src') !== url) img.setAttribute('src', url);
+  }
+  // Band auf die Zeit „damals“ stellen (oder zurück auf live)
+  function bandZeit() {
+    var ziel = document.getElementById('wetter-liebling'), z = damals;
+    if (!ziel || !kennt) return;
+    [].forEach.call(ziel.querySelectorAll('.li-band[data-liebling]'), function (b) {
+      var k = finde(kennt, b.dataset.liebling);
+      if (!k) return;
+      // Live-Bild zeigen; text: Zeile dazu („kein Bild von …“), leer = die gewohnte Zeile und Ende der Zeitreise
+      var live = function (text) {
+        stellen(b, k.live, function (ok) {
+          b.classList.remove('is-damals');
+          if (!text) delete b.dataset.zeit;
+          if (!ok) ohneBild(b);
+          if (text && ok) zeile(b, text, 'grau'); else zeileLive(b, k);
+        });
+      };
+      if (!z) { if (b.dataset.zeit != null) live(''); return; }
+      bildVon(k, z).then(function (s) {
+        if (z !== damals || !b.isConnected) return;
+        b.dataset.zeit = String(z);
+        if (!s) { live(keinsText(z)); return; }
+        stellen(b, s.url, function (ok) {
+          if (!ok) { live(keinsText(z)); return; }
+          b.classList.add('is-damals'); zeile(b, uhrText(s.t), 'grau');
+        });
+      });
+    });
+  }
+  var takt = 0;
+  WP.bei('verlauf-zeit', function (min) {
+    damals = min || 0;
+    var los = function () { takt = 0; bandZeit(); if (kennt) hintergrund(true); };
+    if (!damals) { clearTimeout(takt); los(); return; }
+    if (!takt) takt = setTimeout(los, TAKT_MS);   // beim Wischen nicht jedes Zwischenbild laden
+  });
+
   // ---------- Band im Reiter Wetter ----------
   function bandHtml(k, status) {
     var a = WP.webcams.alter(k, status);
@@ -8253,7 +8337,7 @@ html[data-aussehen] .wm-windy-popup .leaflet-popup-content-wrapper, html[data-au
       if (da === ks.map(function (k) { return k.id; }).join('|')) {   // schon da: nur Alter und Ampel auffrischen
         ks.forEach(function (k, i) {
           var a = WP.webcams.alter(k, d.status), alt = ziel.querySelectorAll('[data-liebling]')[i];
-          if (a) { alt.querySelector('.wc-alter').textContent = a.text; alt.querySelector('.ampel').className = 'ampel ' + a.ampel; }
+          if (a && alt.dataset.zeit == null) { alt.querySelector('.wc-alter').textContent = a.text; alt.querySelector('.ampel').className = 'ampel ' + a.ampel; }
         });
         if (ks.length > 1) zurStelle(ziel.querySelector('.li-reihe'));
         return;
@@ -8264,35 +8348,64 @@ html[data-aussehen] .wm-windy-popup .leaflet-popup-content-wrapper, html[data-au
       [].forEach.call(reihe.querySelectorAll('.li-band'), function (b, i) {
         var k = ks[i], rahmen = b.querySelector('.li-rahmen'), img = b.querySelector('img');
         b.addEventListener('click', function () { WP.webcams.oeffnen(k); });
-        img.addEventListener('load', function () { rahmen.classList.remove('is-laden'); if (!WP.webcams.alter(k, d.status)) { b.querySelector('.wc-alter').textContent = 'Live'; b.querySelector('.ampel').className = 'ampel gruen'; } });
-        img.addEventListener('error', function () { img.remove(); rahmen.classList.remove('is-laden'); rahmen.classList.add('ohne-bild'); });
+        // Stellt „Bilder von damals“ gerade um (b.wpNach), entscheidet es selbst über Zeile und Bild
+        img.addEventListener('load', function () {
+          rahmen.classList.remove('is-laden');
+          if (b.wpNach) { var f = b.wpNach; b.wpNach = null; f(true); return; }
+          if (b.dataset.zeit == null && !WP.webcams.alter(k, d.status)) { b.querySelector('.wc-alter').textContent = 'Live'; b.querySelector('.ampel').className = 'ampel gruen'; }
+        });
+        img.addEventListener('error', function () {
+          if (b.wpNach) { var f = b.wpNach; b.wpNach = null; f(false); return; }
+          img.remove(); rahmen.classList.remove('is-laden'); rahmen.classList.add('ohne-bild');
+        });
       });
       if (ks.length > 1) {
         zurStelle(reihe);
         reihe.addEventListener('scroll', function () { merkeStelle(reihe); }, { passive: true });
       }
+      if (damals) bandZeit();
     }, function () { if (meinNr === nr && ziel.querySelector('.li-skeleton')) ziel.innerHTML = ''; });
   }
   // ---------- Kamerabild hinter „Aktuell“ (Stephans Wunsch vom 19.12.2026) ----------
   // Das Live-Bild der Flughafen-Kamera liegt unter der Karte „Aktuell“, mit einem Schleier je nach hell/dunkel (CSS .wx-aktuell.mit-bild).
   // Nur mit Privat-Code: die Kamera ist privat und steht ohne Code nicht in der Liste; ohne Code wird nichts abgefragt.
   // Gesetzt wird das Bild erst, wenn es geladen ist – fehlt es, bleibt die Karte wie bisher.
-  var HINTERGRUND = 'mannheim-cityairport', hgNr = 0;
-  function hintergrund() {
+  var HINTERGRUND = 'mannheim-cityairport', hgNr = 0, hgUrl = '';   // hgUrl: Adresse des Bildes, das gerade hinter der Karte liegt
+  function hgWeg(karte) { karte.classList.remove('mit-bild'); karte.style.removeProperty('--wx-bild'); delete karte.dataset.bildzeit; hgUrl = ''; }
+  // nurZeit: Aufruf aus „Bilder von damals“ – Liste nicht neu holen, ein Bild, das schon dahinter liegt, nicht neu laden
+  function hintergrund(nurZeit) {
     var karte = document.querySelector('.wx-aktuell'), meinNr = ++hgNr;
     if (!karte) return;
-    if (!speicher() || !WP.privat.code() || WP.merk('aktuell-bild') === false) { karte.classList.remove('mit-bild'); karte.style.removeProperty('--wx-bild'); return; }
-    WP.webcams.laden().then(function (d) {
-      var k = finde(d, HINTERGRUND);
+    if (!speicher() || !WP.privat.code() || WP.merk('aktuell-bild') === false) { hgWeg(karte); return; }
+    (nurZeit && kennt ? Promise.resolve(kennt) : WP.webcams.laden()).then(function (d) {
+      var k = finde(d, HINTERGRUND), z = damals;
+      kennt = kennt || d;
       if (meinNr !== hgNr || !k || !k.live) return;
-      var img = new Image();
-      img.onload = function () {
-        var jetzt = document.querySelector('.wx-aktuell');   // die Karte kann inzwischen neu gezeichnet sein
-        if (meinNr !== hgNr || !jetzt) return;
-        jetzt.style.setProperty('--wx-bild', 'url("' + String(k.live).replace(/["\\]/g, '') + '")');
-        jetzt.classList.add('mit-bild');
-      };
-      img.src = k.live;
+      // Steht der Verlauf in der Vergangenheit, das Bild von damals (mit Uhrzeit links unter „Aktuell“, CSS [data-bildzeit]); sonst und ohne Bild: live.
+      // Die Uhrzeit wechselt erst mit dem Bild.
+      (z ? bildVon(k, z) : Promise.resolve(null)).then(function (s) {
+        var marke = function (karte, zeit) { if (zeit) karte.dataset.bildzeit = zeit; else delete karte.dataset.bildzeit; };
+        var zeigen = function (url, zeit) {
+          var da = document.querySelector('.wx-aktuell'), img;   // die Karte kann inzwischen neu gezeichnet sein
+          if (meinNr !== hgNr || !da) return;
+          if (nurZeit && url === hgUrl && da.classList.contains('mit-bild')) { marke(da, zeit); return; }
+          img = new Image();
+          img.onload = function () {
+            var jetzt = document.querySelector('.wx-aktuell');
+            if (meinNr !== hgNr || !jetzt) return;
+            jetzt.style.setProperty('--wx-bild', 'url("' + String(url).replace(/["\\]/g, '') + '")');
+            jetzt.classList.add('mit-bild'); hgUrl = url; marke(jetzt, zeit);
+          };
+          img.onerror = function () {
+            var jetzt = document.querySelector('.wx-aktuell');
+            if (meinNr !== hgNr || !jetzt) return;
+            if (zeit) zeigen(k.live, '');   // Bild von damals lädt nicht: live
+            else if (jetzt.dataset.bildzeit != null) hgWeg(jetzt);   // Live-Bild lädt nicht: kein Bild von damals stehen lassen
+          };
+          img.src = url;
+        };
+        zeigen(s ? s.url : k.live, s ? (String(s.t).slice(0, 10) === jetztOrt().slice(0, 10) ? 'von ' : '') + uhrText(s.t).replace(' Uhr', '') : '');   // „Bild von 12:30“, an anderen Tagen kürzer „Bild 27.12. 23:30“
+      });
     }, function () { });
   }
   function auffrischen() { fuellen(); hintergrund(); }
