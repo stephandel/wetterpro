@@ -8228,7 +8228,7 @@ html[data-aussehen] .wm-windy-popup .leaflet-popup-content-wrapper, html[data-au
   // kein Bild (Kamera ohne Archiv, Lücke, Bild lädt nicht), bleibt das Live-Bild stehen und die Zeile sagt es.
   // Der Verlauf meldet den Abstand zu jetzt in Minuten (nicht seine Uhrzeit): die Kameras stehen in Mannheim, der Ort des Verlaufs
   // kann in einer anderen Zeitzone liegen. Die Zeile wechselt erst, wenn das neue Bild wirklich zu sehen ist – nie „Live“ über einem alten Bild.
-  var damals = 0, NAH_MS = 40 * 60000, TAKT_MS = 150, PAUSE_MS = 60000;   // damals: Minuten vor jetzt als negative Zahl, 0 = live
+  var damals = 0, NAH_MS = 40 * 60000, TAKT_MS = 300, PAUSE_MS = 60000;   // damals: Minuten vor jetzt als negative Zahl, 0 = live
   var ortMs = function (t) { var m = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(t || ''); return m ? Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5]) : NaN; };
   // Zeiten des Bildspeichers sind Mannheimer Ortszeit; gerechnet wird mit der Ortszeit als UTC-Zahl (wie in js/webcams.js)
   var jetztOrt = function () { return new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Berlin' }).replace(' ', 'T'); };
@@ -8236,6 +8236,7 @@ html[data-aussehen] .wm-windy-popup .leaflet-popup-content-wrapper, html[data-au
   var uhrText = function (t) { return (String(t).slice(0, 10) === jetztOrt().slice(0, 10) ? '' : String(t).slice(8, 10) + '.' + String(t).slice(5, 7) + '. ') + String(t).slice(11, 16) + ' Uhr'; };
   var keinsText = function (min) { return 'kein Bild von ' + uhrText(new Date(zielMs(min)).toISOString()); };
   var gestoert = {};   // Kennung → Zeit: Archiv nicht erreichbar, eine Minute lang nicht wieder fragen (sonst fragt jedes Wischen neu)
+  var fehlt = {};      // Adresse → Zeit: dieses Bild lud nicht, eine Minute lang nicht wieder holen
   // Bild einer Kamera zur Zeit „min Minuten vor jetzt“: Promise → { t, url } oder null (kein Bild in der Nähe, kein Archiv, Archiv nicht erreichbar)
   function bildVon(k, min) {
     if (!k.archiv || (gestoert[k.id] != null && Date.now() - gestoert[k.id] < PAUSE_MS)) return Promise.resolve(null);
@@ -8243,8 +8244,33 @@ html[data-aussehen] .wm-windy-popup .leaflet-popup-content-wrapper, html[data-au
       var ziel = zielMs(min), best = null;
       delete gestoert[k.id];
       shots.forEach(function (s) { if (!best || Math.abs(s.ms - ziel) < Math.abs(best.ms - ziel)) best = s; });
-      return best && Math.abs(best.ms - ziel) <= NAH_MS ? best : null;
+      return best && Math.abs(best.ms - ziel) <= NAH_MS && !(Date.now() - fehlt[best.url] < PAUSE_MS) ? best : null;
     }, function () { gestoert[k.id] = Date.now(); return null; });
+  }
+  // Vorrat (29.12.2026): Beim Wischen lädt die sichtbare Kamera die Bilder rund um die gezeigte Zeit im Voraus, das nächstgelegene zuerst –
+  // je eine halbe Spanne des Verlaufs nach beiden Seiten, höchstens 12 Stunden. Sonst kommt jedes Bild erst, wenn der Finger schon weiter ist.
+  var vorrat = {}, folge = [], offen = [], GLEICHZEITIG = 4;   // vorrat: Adresse → Bild (hält es im Speicher); folge: was noch zu laden ist; offen: was gerade lädt
+  function vorladen(k) {
+    WP.webcams.archiv(k).then(function (shots) {
+      if (!damals) return;
+      var ziel = zielMs(damals), weite = Math.min(12, (+WP.merk('verlauf-spanne') || 24) / 2) * 3600000, weg = function (s) { return Math.abs(s.ms - ziel); };
+      folge = shots.filter(function (s) { return !vorrat[s.url] && weg(s) <= weite; }).sort(function (x, y) { return weg(x) - weg(y); });
+      ladeWeiter();
+    }, function () { });
+  }
+  function ladeWeiter() {
+    while (offen.length < GLEICHZEITIG && folge.length) ladeEins(folge.shift().url);
+  }
+  function ladeEins(url) {
+    var img = vorrat[url] = new Image();
+    var ende = function () { offen = offen.filter(function (x) { return x !== img; }); ladeWeiter(); };
+    img.onload = ende; img.onerror = function () { fehlt[url] = Date.now(); ende(); };
+    offen.push(img); img.src = url;
+  }
+  // Wieder live: Laufendes abbrechen (auch hängende Abrufe), Speicher frei; fertige Bilder bleiben im Zwischenspeicher des Browsers
+  function vorratWeg() {
+    offen.forEach(function (img) { img.onload = img.onerror = null; img.removeAttribute('src'); });
+    folge = []; offen = []; vorrat = {};
   }
   function zeile(b, text, ampel) { b.querySelector('.wc-alter').textContent = text; b.querySelector('.ampel').className = 'ampel ' + ampel; }
   function zeileLive(b, k) {
@@ -8262,13 +8288,14 @@ html[data-aussehen] .wm-windy-popup .leaflet-popup-content-wrapper, html[data-au
     b.wpNach = fertig;
     if (img.getAttribute('src') !== url) img.setAttribute('src', url);
   }
-  // Band auf die Zeit „damals“ stellen (oder zurück auf live)
-  function bandZeit() {
+  // Band auf die Zeit „damals“ stellen (oder zurück auf live); nurSichtbar: nur die Kamera, die gerade zu sehen ist
+  function bandZeit(nurSichtbar) {
     var ziel = document.getElementById('wetter-liebling'), z = damals;
     if (!ziel || !kennt) return;
-    [].forEach.call(ziel.querySelectorAll('.li-band[data-liebling]'), function (b) {
+    var reihe = ziel.querySelector('.li-reihe'), vorn = reihe ? sichtbarNr(reihe) : 0;
+    [].forEach.call(ziel.querySelectorAll('.li-band[data-liebling]'), function (b, i) {
       var k = finde(kennt, b.dataset.liebling);
-      if (!k) return;
+      if (!k || (nurSichtbar && i !== vorn)) return;
       // Live-Bild zeigen; text: Zeile dazu („kein Bild von …“), leer = die gewohnte Zeile und Ende der Zeitreise
       var live = function (text) {
         stellen(b, k.live, function (ok) {
@@ -8283,19 +8310,23 @@ html[data-aussehen] .wm-windy-popup .leaflet-popup-content-wrapper, html[data-au
         if (z !== damals || !b.isConnected) return;
         b.dataset.zeit = String(z);
         if (!s) { live(keinsText(z)); return; }
+        if (i === vorn) vorladen(k);
         stellen(b, s.url, function (ok) {
-          if (!ok) { live(keinsText(z)); return; }
+          if (!ok) { fehlt[s.url] = Date.now(); live(keinsText(z)); return; }
           b.classList.add('is-damals'); zeile(b, uhrText(s.t), 'grau');
         });
       });
     });
   }
+  // Die sichtbare Kamera folgt dem Finger sofort (der Verlauf meldet höchstens einmal je Bildschirmbild). Die übrigen Kameras und das Bild
+  // hinter „Aktuell“ kommen höchstens alle 300 ms nach, damit sie ihr keine Leitung wegnehmen; der letzte Stand kommt immer an.
   var takt = 0;
   WP.bei('verlauf-zeit', function (min) {
     damals = min || 0;
     var los = function () { takt = 0; bandZeit(); if (kennt) hintergrund(true); };
-    if (!damals) { clearTimeout(takt); los(); return; }
-    if (!takt) takt = setTimeout(los, TAKT_MS);   // beim Wischen nicht jedes Zwischenbild laden
+    if (!damals) { clearTimeout(takt); vorratWeg(); los(); return; }
+    bandZeit(true);
+    if (!takt) takt = setTimeout(los, TAKT_MS);
   });
 
   // ---------- Band im Reiter Wetter ----------
@@ -8398,6 +8429,7 @@ html[data-aussehen] .wm-windy-popup .leaflet-popup-content-wrapper, html[data-au
           };
           img.onerror = function () {
             var jetzt = document.querySelector('.wx-aktuell');
+            if (zeit) fehlt[url] = Date.now();
             if (meinNr !== hgNr || !jetzt) return;
             if (zeit) zeigen(k.live, '');   // Bild von damals lädt nicht: live
             else if (jetzt.dataset.bildzeit != null) hgWeg(jetzt);   // Live-Bild lädt nicht: kein Bild von damals stehen lassen
